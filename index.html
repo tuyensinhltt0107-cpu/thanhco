@@ -1,0 +1,2637 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HĐTN AI – Hệ thống Trắc nghiệm, Nhật ký và Kỹ năng tích hợp công nghệ AI</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Be Vietnam Pro & Nunito thân thiện, dễ đọc cho học sinh -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Be Vietnam Pro"', 'sans-serif'],
+                        display: ['"Nunito"', 'sans-serif'],
+                    },
+                    colors: {
+                        cream: {
+                            50: '#FDFBF7',
+                            100: '#F8F4EC',
+                            200: '#EFE8D8',
+                        },
+                        jade: {
+                            50: '#EFFAF6',
+                            100: '#D6F3E8',
+                            200: '#AEE6D2',
+                            500: '#1D8A6B',
+                            600: '#157056',
+                            700: '#125946',
+                            800: '#104739',
+                        },
+                        coral: {
+                            50: '#FFF4F0',
+                            100: '#FFE4DA',
+                            200: '#FFC5B0',
+                            400: '#F27D59',
+                            500: '#E5633C',
+                            600: '#CC4B25',
+                        },
+                        amberwarm: {
+                            50: '#FFFBEB',
+                            100: '#FEF3C7',
+                            500: '#D97706',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #FDFBF7;
+            color: #263238;
+            overflow-x: hidden;
+        }
+        .tab-transition {
+            animation: fadeSlide 0.3s ease-out;
+        }
+        @keyframes fadeSlide {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        /* Tùy chỉnh thanh cuộn nhẹ nhàng */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F8F4EC;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #C4D7D1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #1D8A6B;
+        }
+        /* Chế độ in hồ sơ */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background: #ffffff !important;
+            }
+            .print-shadow-none {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-jade-100 selection:text-jade-800">
+
+    <!-- Modal Đăng nhập / Đăng ký -->
+    <div id="auth-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-cream-200 tab-transition">
+            <div class="text-center mb-5">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-jade-500 to-jade-700 text-white flex items-center justify-center text-xl mx-auto mb-3 shadow-sm">
+                    <i class="fa-solid fa-compass"></i>
+                </div>
+                <h2 id="auth-title" class="font-display font-extrabold text-2xl text-slate-800">Đăng nhập HĐTN AI</h2>
+                <p class="text-xs text-slate-500 mt-1">Lưu giữ hành trình, nhật ký AI & hồ sơ cá nhân của riêng bạn</p>
+            </div>
+
+            <!-- Nút chuyển đổi tab Đăng nhập / Đăng ký -->
+            <div class="grid grid-cols-2 gap-1 p-1 bg-cream-100 rounded-2xl mb-5">
+                <button type="button" id="tab-btn-login" onclick="switchAuthMode('login')" class="py-2 rounded-xl text-xs font-bold bg-white text-jade-700 shadow-2xs transition">Đăng nhập</button>
+                <button type="button" id="tab-btn-register" onclick="switchAuthMode('register')" class="py-2 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-700 transition">Đăng ký mới</button>
+            </div>
+
+            <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-3.5">
+                <div id="auth-fullname-wrap" class="hidden">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Họ và tên (hoặc biệt danh)</label>
+                    <input type="text" id="auth-fullname" placeholder="Ví dụ: Nguyễn Minh Anh" class="w-full px-4 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm focus:outline-none focus:border-jade-500" />
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Tên đăng nhập</label>
+                    <input type="text" id="auth-username" required minlength="3" placeholder="Ví dụ: minhanh9a" class="w-full px-4 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm focus:outline-none focus:border-jade-500" />
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Mật khẩu</label>
+                    <input type="password" id="auth-password" required minlength="4" placeholder="Nhập mật khẩu (tối thiểu 4 ký tự)" class="w-full px-4 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm focus:outline-none focus:border-jade-500" />
+                </div>
+                <p id="auth-error" class="hidden text-xs text-coral-600 font-medium bg-coral-50 p-2.5 rounded-xl border border-coral-200"></p>
+                <button type="submit" id="auth-submit-btn" class="w-full py-3 rounded-2xl bg-jade-600 hover:bg-jade-700 text-white font-bold text-sm transition shadow-sm">
+                    Đăng nhập ngay
+                </button>
+            </form>
+
+            <div class="mt-4 pt-4 border-t border-cream-200 text-center">
+                <label class="cursor-pointer text-xs font-semibold text-jade-700 hover:underline">
+                    <i class="fa-solid fa-file-import mr-1"></i> Nạp file database.json từ máy tính
+                    <input type="file" accept=".json" onchange="importGitHubJSON(event)" class="hidden" />
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hộp thông báo Toast thay thế hoàn toàn alert() -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Modal xác nhận tùy chỉnh (thay thế confirm()) -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-cream-200 tab-transition">
+            <div class="w-12 h-12 rounded-2xl bg-coral-100 text-coral-600 flex items-center justify-center text-xl mb-4">
+                <i class="fa-solid fa-rotate-left"></i>
+            </div>
+            <h3 id="confirm-title" class="font-display font-bold text-xl text-slate-800 mb-2">Làm mới hành trình khám phá?</h3>
+            <p id="confirm-message" class="text-slate-600 text-sm leading-relaxed mb-6">
+                Toàn bộ ghi chép trong các phân đoạn, nhật ký AI và hồ sơ cá nhân trên trình duyệt này sẽ được đặt lại từ đầu. Bạn có chắc chắn muốn tiếp tục?
+            </p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel" class="px-4 py-2.5 rounded-xl font-medium text-slate-600 bg-cream-100 hover:bg-cream-200 transition">
+                    Giữ lại dữ liệu
+                </button>
+                <button id="confirm-ok" class="px-4 py-2.5 rounded-xl font-medium text-white bg-coral-500 hover:bg-coral-600 transition shadow-sm">
+                    Đồng ý làm lại
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thanh Header & Điều hướng chính -->
+    <header class="bg-white/90 backdrop-blur-md border-b border-cream-200 sticky top-0 z-40 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 sm:h-18 gap-3">
+                <!-- Logo & Tên hệ thống -->
+                <button onclick="switchTab('home')" class="flex items-center gap-3 text-left group focus:outline-none">
+                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-jade-500 to-jade-700 text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition">
+                        <i class="fa-solid fa-compass text-lg sm:text-xl"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-display font-extrabold text-lg sm:text-xl text-jade-800 tracking-tight">HĐTN AI</span>
+                            <span class="hidden sm:inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full bg-jade-50 text-jade-700 border border-jade-200">Lớp 9</span>
+                        </div>
+                        <p class="text-[11px] sm:text-xs text-slate-500 line-clamp-1">Trắc nghiệm, Nhật ký & Kỹ năng tích hợp AI</p>
+                    </div>
+                </button>
+
+                <!-- Công cụ nhanh & Tài khoản -->
+                <div class="flex items-center gap-2">
+                    <span id="current-user-badge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-jade-50 text-jade-800 text-xs font-bold border border-jade-200">
+                        <i class="fa-solid fa-user-circle"></i> <span id="current-user-name">Chưa đăng nhập</span>
+                    </span>
+                    <button onclick="exportGitHubJSON()" title="Tải file database.json để đưa lên GitHub" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-amberwarm-50 text-amberwarm-500 hover:bg-amberwarm-100 border border-amberwarm-100 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-cloud-arrow-down"></i>
+                        <span class="hidden md:inline">Xuất file GitHub</span>
+                    </button>
+                    <button onclick="logoutUser()" id="btn-logout" title="Đăng xuất tài khoản" class="hidden px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-coral-50 text-coral-600 hover:bg-coral-100 border border-coral-200 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span class="hidden md:inline">Đăng xuất</span>
+                    </button>
+                    <button onclick="askResetData()" title="Xóa dữ liệu hiện tại để bắt đầu lại" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-cream-100 text-slate-600 hover:bg-coral-50 hover:text-coral-600 border border-cream-200 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-eraser"></i>
+                        <span class="hidden md:inline">Làm lại</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Thanh điều hướng 7 phân mục (cuộn ngang mượt trên điện thoại) -->
+            <nav aria-label="Điều hướng phân hệ" class="flex items-center gap-1.5 overflow-x-auto pb-2.5 pt-1 no-scrollbar">
+                <button data-tab="home" onclick="switchTab('home')" class="nav-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2">
+                    <i class="fa-solid fa-house"></i> Tổng quan
+                </button>
+                <button data-tab="seg1" onclick="switchTab('seg1')" class="nav-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2">
+                    <span class="w-5 h-5 rounded-full text-[11px] flex items-center justify-center bg-jade-100 text-jade-700 font-bold">1</span>
+                    Hiểu bản thân
+                </button>
+                <button data-tab="seg2" onclick="switchTab('seg2')" class="nav-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2">
+                    <span class="w-5 h-5 rounded-full text-[11px] flex items-center justify-center bg-jade-100 text-jade-700 font-bold">2</span>
+                    Hiểu thế giới
+                </button>
+                <button data-tab="seg3" onclick="switchTab('seg3')" class="nav-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2">
+                    <span class="w-5 h-5 rounded-full text-[11px] flex items-center justify-center bg-jade-100 text-jade-700 font-bold">3</span>
+                    Hiểu nghề
+                </button>
+                <button data-tab="seg4" onclick="switchTab('seg4')" class="nav-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2">
+                    <span class="w-5 h-5 rounded-full text-[11px] flex items-center justify-center bg-jade-100 text-jade-700 font-bold">4</span>
+                    Giá trị việc học
+                </button>
+                <div class="h-5 w-px bg-cream-200 mx-1 shrink-0"></div>
+                <button data-tab="journal" onclick="switchTab('journal')" class="nav-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2">
+                    <i class="fa-solid fa-book-open text-coral-500"></i> Nhật ký AI & Kỹ năng
+                </button>
+                <button data-tab="profile" onclick="switchTab('profile')" class="nav-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2">
+                    <i class="fa-solid fa-id-card-clip text-jade-600"></i> Hồ sơ cá nhân
+                </button>
+            <button data-tab="review" onclick="switchTab('review')" class="nav-btn shrink-0 px-4 py-2 rounded-xl">★ Đánh giá website</button></nav>
+        </div>
+    </header>
+
+    <!-- Nội dung chính -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ==================== TAB 1: TỔNG QUAN (TRANG CHỦ) ==================== -->
+        <section id="tab-home" class="tab-content space-y-8 tab-transition">
+            <!-- Hero Banner ấm áp, khích lệ -->
+            <div class="bg-gradient-to-br from-jade-50 via-cream-50 to-coral-50 rounded-3xl p-6 sm:p-10 border border-jade-100 shadow-xs relative overflow-hidden">
+                <div class="max-w-3xl relative z-10">
+                    <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white text-jade-700 text-xs sm:text-sm font-semibold shadow-2xs border border-jade-100 mb-4">
+                        <i class="fa-solid fa-seedling text-jade-500"></i> Hành trình khám phá dành riêng cho học sinh lớp 9
+                    </span>
+                    <h1 class="font-display font-extrabold text-2xl sm:text-4xl text-slate-800 leading-tight mb-4">
+                        Mỗi bạn trẻ là một hạt giống mang tiềm năng riêng biệt
+                    </h1>
+                    <p class="text-slate-600 text-sm sm:text-base leading-relaxed mb-6">
+                        Chào mừng bạn đến với <strong class="text-jade-700">HĐTN AI</strong> — không gian trải nghiệm nhẹ nhàng giúp bạn lắng nghe chính mình, kết nối kiến thức học đường với đời sống thực tiễn và từng bước phác họa hướng đi phù hợp cho bậc THPT. Ở đây không có đúng – sai hay điểm số so sánh, chỉ có sự đồng hành cùng góc nhìn gợi mở.
+                    </p>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <button onclick="switchTab('seg1')" class="px-6 py-3.5 rounded-2xl bg-jade-600 hover:bg-jade-700 text-white font-semibold text-sm sm:text-base shadow-sm transition flex items-center gap-2">
+                            <span>Bắt đầu từ Hiểu bản thân</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                        <button onclick="switchTab('journal')" class="px-5 py-3.5 rounded-2xl bg-white hover:bg-coral-50 text-coral-600 border border-coral-200 font-semibold text-sm sm:text-base transition flex items-center gap-2">
+                            <i class="fa-solid fa-feather-pointed"></i>
+                            <span>Viết Nhật ký AI hôm nay</span>
+                        </button>
+                    </div>
+                </div>
+                <!-- Trang trí SVG nền -->
+                <svg class="hidden lg:block absolute right-6 bottom-0 w-72 h-72 text-jade-500/10 pointer-events-none" viewBox="0 0 200 200" fill="currentColor">
+                    <circle cx="120" cy="110" r="75" />
+                    <circle cx="65" cy="145" r="45" fill="#F27D59" fill-opacity="0.15" />
+                </svg>
+            </div>
+
+            <!-- Tổng quan 2 Phân hệ -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Phân hệ 1: 4 chặng khám phá liên kết -->
+                <div class="lg:col-span-2 bg-white rounded-3xl p-6 sm:p-7 border border-cream-200 shadow-2xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-jade-600">Phân hệ 1</span>
+                            <h2 class="font-display font-bold text-xl text-slate-800">Hành trình trải nghiệm 4 chặng liên kết</h2>
+                        </div>
+                        <span id="home-progress-badge" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-jade-50 text-jade-700 border border-jade-200">
+                            Đã khám phá: 0/4 chặng
+                        </span>
+                    </div>
+
+                    <!-- Sơ đồ 4 bước trực quan có thể bấm nhảy tới từng phân đoạn -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Chặng 1 -->
+                        <div onclick="switchTab('seg1')" class="cursor-pointer group p-5 rounded-2xl bg-cream-50 hover:bg-jade-50/70 border border-cream-200 hover:border-jade-300 transition flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="w-9 h-9 rounded-xl bg-jade-600 text-white font-display font-bold flex items-center justify-center shadow-2xs">1</span>
+                                    <span id="status-seg1" class="text-xs font-medium px-2.5 py-1 rounded-full bg-white text-slate-500 border border-cream-200">Sẵn sàng</span>
+                                </div>
+                                <h3 class="font-display font-bold text-base text-slate-800 group-hover:text-jade-700 mb-1">Hiểu bản thân</h3>
+                                <p class="text-xs text-slate-600 leading-relaxed">Khám phá sở thích, năng lực kèm minh chứng, phong cách làm việc, giá trị sống và điều muốn rèn luyện.</p>
+                            </div>
+                            <div class="mt-4 text-xs font-semibold text-jade-600 flex items-center gap-1">
+                                <span>Khám phá ngay</span> <i class="fa-solid fa-chevron-right text-[10px] group-hover:translate-x-1 transition"></i>
+                            </div>
+                        </div>
+
+                        <!-- Chặng 2 -->
+                        <div onclick="switchTab('seg2')" class="cursor-pointer group p-5 rounded-2xl bg-cream-50 hover:bg-jade-50/70 border border-cream-200 hover:border-jade-300 transition flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="w-9 h-9 rounded-xl bg-jade-600 text-white font-display font-bold flex items-center justify-center shadow-2xs">2</span>
+                                    <span id="status-seg2" class="text-xs font-medium px-2.5 py-1 rounded-full bg-white text-slate-500 border border-cream-200">Sẵn sàng</span>
+                                </div>
+                                <h3 class="font-display font-bold text-base text-slate-800 group-hover:text-jade-700 mb-1">Hiểu thế giới</h3>
+                                <p class="text-xs text-slate-600 leading-relaxed">Tiếp cận các vấn đề tự nhiên, công nghệ, kinh tế và văn hóa qua quy trình 5 bước gắn với kiến thức học đường.</p>
+                            </div>
+                            <div class="mt-4 text-xs font-semibold text-jade-600 flex items-center gap-1">
+                                <span>Giải mã tình huống</span> <i class="fa-solid fa-chevron-right text-[10px] group-hover:translate-x-1 transition"></i>
+                            </div>
+                        </div>
+
+                        <!-- Chặng 3 -->
+                        <div onclick="switchTab('seg3')" class="cursor-pointer group p-5 rounded-2xl bg-cream-50 hover:bg-jade-50/70 border border-cream-200 hover:border-jade-300 transition flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="w-9 h-9 rounded-xl bg-jade-600 text-white font-display font-bold flex items-center justify-center shadow-2xs">3</span>
+                                    <span id="status-seg3" class="text-xs font-medium px-2.5 py-1 rounded-full bg-white text-slate-500 border border-cream-200">Sẵn sàng</span>
+                                </div>
+                                <h3 class="font-display font-bold text-base text-slate-800 group-hover:text-jade-700 mb-1">Hiểu nghề</h3>
+                                <p class="text-xs text-slate-600 leading-relaxed">Tìm hiểu thư viện nghề nghiệp 6 chiều và nhập vai "Trải nghiệm một ngày làm việc" thực tế.</p>
+                            </div>
+                            <div class="mt-4 text-xs font-semibold text-jade-600 flex items-center gap-1">
+                                <span>Thử sức nghề nghiệp</span> <i class="fa-solid fa-chevron-right text-[10px] group-hover:translate-x-1 transition"></i>
+                            </div>
+                        </div>
+
+                        <!-- Chặng 4 -->
+                        <div onclick="switchTab('seg4')" class="cursor-pointer group p-5 rounded-2xl bg-cream-50 hover:bg-jade-50/70 border border-cream-200 hover:border-jade-300 transition flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="w-9 h-9 rounded-xl bg-jade-600 text-white font-display font-bold flex items-center justify-center shadow-2xs">4</span>
+                                    <span id="status-seg4" class="text-xs font-medium px-2.5 py-1 rounded-full bg-white text-slate-500 border border-cream-200">Sẵn sàng</span>
+                                </div>
+                                <h3 class="font-display font-bold text-base text-slate-800 group-hover:text-jade-700 mb-1">Hiểu giá trị việc học</h3>
+                                <p class="text-xs text-slate-600 leading-relaxed">Kết nối môn học với năng lực tương lai, đối chiếu định hướng tổ hợp THPT và lập mục tiêu cá nhân.</p>
+                            </div>
+                            <div class="mt-4 text-xs font-semibold text-jade-600 flex items-center gap-1">
+                                <span>Lập bản đồ học tập</span> <i class="fa-solid fa-chevron-right text-[10px] group-hover:translate-x-1 transition"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Phân hệ 2 & Hồ sơ điện tử -->
+                <div class="flex flex-col gap-6">
+                    <div class="bg-gradient-to-b from-coral-50 to-white rounded-3xl p-6 border border-coral-200/80 shadow-2xs flex-1 flex flex-col justify-between">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-coral-600">Phân hệ 2</span>
+                            <h2 class="font-display font-bold text-xl text-slate-800 mt-0.5 mb-2">Nhật ký AI & Kỹ năng</h2>
+                            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
+                                Nơi lưu giữ cảm xúc, điều tâm đắc và những băn khoăn sau mỗi hoạt động. Trợ lý AI sẽ đặt câu hỏi gợi mở giúp bạn tự soi chiếu sự trưởng thành của mình và đề xuất thử thách STEM/kỹ năng nhỏ phù hợp.
+                            </p>
+                            <div class="bg-white/80 rounded-2xl p-3.5 border border-coral-100 text-xs text-slate-600 flex items-center justify-between">
+                                <span>Số trang nhật ký đã lưu:</span>
+                                <span id="home-journal-count" class="font-bold text-coral-600 text-sm">0 bài viết</span>
+                            </div>
+                        </div>
+                        <button onclick="switchTab('journal')" class="mt-5 w-full py-3 rounded-2xl bg-coral-500 hover:bg-coral-600 text-white font-semibold text-sm transition flex items-center justify-center gap-2 shadow-2xs">
+                            <i class="fa-solid fa-pen-nib"></i> Mở trang nhật ký
+                        </button>
+                    </div>
+
+                    <div class="bg-white rounded-3xl p-6 border border-cream-200 shadow-2xs">
+                        <div class="flex items-center gap-3 mb-2">
+                            <div class="w-10 h-10 rounded-xl bg-jade-100 text-jade-700 flex items-center justify-center">
+                                <i class="fa-solid fa-folder-open"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-display font-bold text-base text-slate-800">Hồ sơ khám phá cá nhân</h3>
+                                <p class="text-xs text-slate-500">Tự động tổng hợp từ 4 chặng trải nghiệm</p>
+                            </div>
+                        </div>
+                        <button onclick="switchTab('profile')" class="mt-3 w-full py-2.5 rounded-xl bg-jade-50 hover:bg-jade-100 text-jade-700 font-semibold text-xs sm:text-sm border border-jade-200 transition">
+                            Xem & chỉnh sửa hồ sơ điện tử →
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: PHÂN ĐOẠN 1 - HIỂU BẢN THÂN ==================== -->
+        <section id="tab-seg1" class="tab-content hidden space-y-6 tab-transition">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 border border-cream-200 shadow-2xs">
+                <div class="flex flex-wrap items-start justify-between gap-4 border-b border-cream-200 pb-5 mb-6">
+                    <div>
+                        <span class="inline-block px-3 py-1 rounded-full bg-jade-50 text-jade-700 text-xs font-bold mb-2">Phân đoạn 1 • Hiểu bản thân</span>
+                        <h2 class="font-display font-extrabold text-2xl text-slate-800">Khám phá những khả năng của chính mình</h2>
+                        <p class="text-sm text-slate-600 mt-1 max-w-3xl">
+                            Hãy chọn những thẻ gợi ý gần với bạn nhất hoặc tự viết suy nghĩ của riêng mình. Không có lựa chọn nào "tốt hơn" lựa chọn nào — mỗi nét tính cách đều có giá trị riêng.
+                        </p>
+                    </div>
+                    <div class="bg-cream-50 px-4 py-2.5 rounded-2xl border border-cream-200 text-xs text-slate-600">
+                        <i class="fa-solid fa-shield-heart text-jade-600 mr-1"></i> Dữ liệu tự động lưu vào Hồ sơ cá nhân
+                    </div>
+                </div>
+
+                <!-- Tình huống khởi động -->
+                <div class="bg-gradient-to-r from-jade-50 to-cream-50 rounded-2xl p-5 border border-jade-100 mb-7">
+                    <div class="flex items-start gap-3.5">
+                        <div class="w-10 h-10 rounded-xl bg-jade-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                            <i class="fa-solid fa-lightbulb"></i>
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="font-display font-bold text-base text-slate-800 mb-1">Tình huống khởi động: Ngày hội Trải nghiệm Sáng tạo của trường</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 mb-3">
+                                Lớp bạn được giao chuẩn bị một gian hàng chủ đề "Cuộc sống xanh" trong tuần tới. Nếu được tự chọn vai trò khiến bạn hào hứng nhất, bạn sẽ nghiêng về hoạt động nào?
+                            </p>
+                            <div id="seg1-scenario-choices" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                                <!-- Render bằng JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5 Khía cạnh khám phá bản thân -->
+                <div class="space-y-7">
+                    <!-- 1. Sở thích -->
+                    <div class="p-5 rounded-2xl bg-cream-50/70 border border-cream-200">
+                        <label class="block font-display font-bold text-base text-slate-800 mb-1">
+                            1. Sở thích & Điều khiến bạn hào hứng
+                        </label>
+                        <p class="text-xs text-slate-500 mb-3">Những hoạt động, môn học hoặc chủ đề nào khiến bạn quên cả thời gian khi tìm hiểu?</p>
+                        <div id="seg1-interests-tags" class="flex flex-wrap gap-2 mb-3"></div>
+                        <input type="text" id="seg1-interests-custom" oninput="saveSeg1Draft()" placeholder="Hoặc tự nhập sở thích riêng của bạn (ví dụ: lắp ráp mô hình, viết truyện ngắn, nấu ăn...)" class="w-full px-4 py-2.5 rounded-xl bg-white border border-cream-200 text-sm focus:outline-none focus:border-jade-500" />
+                    </div>
+
+                    <!-- 2. Năng lực & Minh chứng -->
+                    <div class="p-5 rounded-2xl bg-cream-50/70 border border-cream-200">
+                        <label class="block font-display font-bold text-base text-slate-800 mb-1">
+                            2. Năng lực tự nhận thấy & Minh chứng thực tế
+                        </label>
+                        <p class="text-xs text-slate-500 mb-3">Bạn thấy mình làm tốt điều gì? Hãy gắn kèm một trải nghiệm nhỏ làm minh chứng nhé!</p>
+                        <div id="seg1-abilities-tags" class="flex flex-wrap gap-2 mb-3"></div>
+                        <textarea id="seg1-abilities-evidence" rows="2" oninput="saveSeg1Draft()" placeholder="Minh chứng từ học tập hoặc đời sống (ví dụ: Mình từng làm slide thuyết trình cho nhóm môn Lịch sử và được các bạn khen dễ hiểu...)" class="w-full px-4 py-2.5 rounded-xl bg-white border border-cream-200 text-sm focus:outline-none focus:border-jade-500"></textarea>
+                    </div>
+
+                    <!-- 3. Tính cách & Cách thức làm việc -->
+                    <div class="p-5 rounded-2xl bg-cream-50/70 border border-cream-200">
+                        <label class="block font-display font-bold text-base text-slate-800 mb-1">
+                            3. Tính cách & Phong cách làm việc
+                        </label>
+                        <p class="text-xs text-slate-500 mb-3">Khi đứng trước một nhiệm vụ mới, bạn thường tiếp cận theo cách nào?</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <span class="text-xs font-semibold text-slate-600 block mb-2">Môi trường làm việc:</span>
+                                <div id="seg1-workmode-options" class="flex flex-wrap gap-2"></div>
+                            </div>
+                            <div>
+                                <span class="text-xs font-semibold text-slate-600 block mb-2">Xu hướng giải quyết vấn đề:</span>
+                                <div id="seg1-thinking-options" class="flex flex-wrap gap-2"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4. Giá trị cá nhân -->
+                    <div class="p-5 rounded-2xl bg-cream-50/70 border border-cream-200">
+                        <label class="block font-display font-bold text-base text-slate-800 mb-1">
+                            4. Giá trị cá nhân bạn coi trọng
+                        </label>
+                        <p class="text-xs text-slate-500 mb-3">Điều gì mang lại cho bạn cảm giác ý nghĩa trong học tập và cuộc sống? (Chọn 2–3 giá trị tiêu biểu)</p>
+                        <div id="seg1-values-tags" class="flex flex-wrap gap-2 mb-3"></div>
+                        <input type="text" id="seg1-values-reason" oninput="saveSeg1Draft()" placeholder="Chia sẻ ngắn gọn vì sao bạn coi trọng những điều này..." class="w-full px-4 py-2.5 rounded-xl bg-white border border-cream-200 text-sm focus:outline-none focus:border-jade-500" />
+                    </div>
+
+                    <!-- 5. Nhu cầu phát triển -->
+                    <div class="p-5 rounded-2xl bg-cream-50/70 border border-cream-200">
+                        <label class="block font-display font-bold text-base text-slate-800 mb-1">
+                            5. Nhu cầu khám phá & Kỹ năng muốn cải thiện
+                        </label>
+                        <p class="text-xs text-slate-500 mb-3">Những khả năng nào bạn muốn thử sức thêm hoặc rèn luyện tốt hơn trong năm lớp 9?</p>
+                        <div id="seg1-growth-tags" class="flex flex-wrap gap-2 mb-3"></div>
+                        <input type="text" id="seg1-growth-custom" oninput="saveSeg1Draft()" placeholder="Mục tiêu rèn luyện riêng của bạn..." class="w-full px-4 py-2.5 rounded-xl bg-white border border-cream-200 text-sm focus:outline-none focus:border-jade-500" />
+                    </div>
+                </div>
+
+                <!-- Nút kích hoạt AI tổng hợp & gợi mở -->
+                <div class="mt-7 flex flex-wrap items-center justify-between gap-4 pt-5 border-t border-cream-200">
+                    <p class="text-xs text-slate-500">AI sẽ tổng hợp những điểm sáng của bạn và đặt câu hỏi gợi mở để bạn suy ngẫm thêm.</p>
+                    <button onclick="generateSeg1AI()" class="px-6 py-3.5 rounded-2xl bg-jade-600 hover:bg-jade-700 text-white font-semibold text-sm shadow-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-sparkles"></i>
+                        <span>Tổng hợp & Nhận gợi mở từ AI</span>
+                    </button>
+                </div>
+
+                <!-- Khung phản hồi của AI (Hồ sơ nhận diện bản thân ban đầu) -->
+                <div id="seg1-ai-result" class="hidden mt-6 bg-gradient-to-br from-jade-50 via-white to-amberwarm-50 rounded-3xl p-6 border border-jade-200 shadow-xs tab-transition">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 rounded-2xl bg-jade-600 text-white flex items-center justify-center">
+                            <i class="fa-solid fa-robot"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-display font-bold text-lg text-jade-800">Góc nhìn đồng hành & Hồ sơ nhận diện ban đầu</h3>
+                            <p class="text-xs text-slate-500">Tổng hợp mang tính gợi mở — bạn luôn có thể điều chỉnh khi khám phá thêm</p>
+                        </div>
+                    </div>
+                    <div id="seg1-ai-content" class="space-y-4 text-sm text-slate-700 leading-relaxed"></div>
+
+                    <!-- Câu hỏi tự phản ánh mở rộng -->
+                    <div class="mt-5 pt-4 border-t border-jade-200/70">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-jade-700 mb-2">
+                            <i class="fa-solid fa-comment-dots mr-1"></i> Góc tự phản ánh của bạn sau khi đọc gợi mở:
+                        </label>
+                        <textarea id="seg1-reflection-note" rows="2" oninput="saveSeg1Reflection()" placeholder="Bạn thấy điều gì đúng với mình nhất? Có điểm sáng nào bạn mới nhận ra hôm nay không?" class="w-full px-4 py-2.5 rounded-xl bg-white border border-jade-200 text-sm focus:outline-none focus:border-jade-500"></textarea>
+                        <div class="mt-4 flex flex-wrap justify-end gap-3">
+                            <button onclick="switchTab('seg2')" class="px-5 py-2.5 rounded-xl bg-jade-600 hover:bg-jade-700 text-white text-xs sm:text-sm font-semibold transition">
+                                Tiếp tục sang Phân đoạn 2: Hiểu thế giới →
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: PHÂN ĐOẠN 2 - HIỂU THẾ GIỚI ==================== -->
+        <section id="tab-seg2" class="tab-content hidden space-y-6 tab-transition">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 border border-cream-200 shadow-2xs">
+                <div class="mb-6">
+                    <span class="inline-block px-3 py-1 rounded-full bg-jade-50 text-jade-700 text-xs font-bold mb-2">Phân đoạn 2 • Hiểu thế giới</span>
+                    <h2 class="font-display font-extrabold text-2xl text-slate-800">Khám phá tự nhiên và xã hội qua những vấn đề thực tiễn</h2>
+                    <p class="text-sm text-slate-600 mt-1">
+                        Chọn một tình huống thực tế thuộc 4 nhóm lĩnh vực dưới đây và trải nghiệm quy trình 5 bước để thấy kiến thức trong sách vở đang vận hành quanh ta như thế nào.
+                    </p>
+                </div>
+
+                <!-- Bộ lọc 4 nhóm lĩnh vực -->
+                <div id="seg2-domain-filters" class="flex flex-wrap gap-2 mb-6">
+                    <!-- Render bằng JS -->
+                </div>
+
+                <!-- Danh sách thẻ tình huống thực tiễn -->
+                <div id="seg2-scenarios-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+                    <!-- Render bằng JS -->
+                </div>
+
+                <!-- Khu vực tương tác quy trình 5 bước của tình huống đang chọn -->
+                <div id="seg2-workspace" class="hidden bg-cream-50 rounded-3xl p-5 sm:p-7 border border-jade-200 tab-transition">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-cream-200 pb-4 mb-5">
+                        <div>
+                            <span id="seg2-active-domain" class="text-xs font-bold text-jade-700 uppercase tracking-wider"></span>
+                            <h3 id="seg2-active-title" class="font-display font-bold text-xl text-slate-800 mt-0.5"></h3>
+                        </div>
+                        <button onclick="closeSeg2Workspace()" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-white text-slate-600 hover:bg-cream-200 border border-cream-200">
+                            Chọn tình huống khác
+                        </button>
+                    </div>
+
+                    <!-- Thanh tiến trình 5 bước -->
+                    <div class="grid grid-cols-5 gap-1.5 sm:gap-2 mb-6" id="seg2-steps-bar">
+                        <!-- Render bằng JS -->
+                    </div>
+
+                    <!-- Nội dung từng bước -->
+                    <div id="seg2-step-content" class="bg-white rounded-2xl p-5 sm:p-6 border border-cream-200 min-h-[240px]">
+                        <!-- Render bằng JS -->
+                    </div>
+
+                    <!-- Điều hướng 5 bước -->
+                    <div class="flex items-center justify-between mt-5">
+                        <button id="seg2-prev-step" onclick="changeSeg2Step(-1)" class="px-4 py-2.5 rounded-xl bg-white border border-cream-200 text-slate-700 text-xs sm:text-sm font-semibold hover:bg-cream-100 transition">
+                            ← Bước trước
+                        </button>
+                        <button id="seg2-next-step" onclick="changeSeg2Step(1)" class="px-5 py-2.5 rounded-xl bg-jade-600 hover:bg-jade-700 text-white text-xs sm:text-sm font-semibold transition">
+                            Bước tiếp theo →
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Danh mục các vấn đề đã khám phá -->
+                <div id="seg2-saved-list-wrap" class="mt-8 pt-6 border-t border-cream-200">
+                    <h3 class="font-display font-bold text-base text-slate-800 mb-3">
+                        <i class="fa-solid fa-bookmark text-jade-600 mr-1.5"></i> Các tình huống thực tiễn bạn đã khám phá (<span id="seg2-saved-count">0</span>)
+                    </h3>
+                    <div id="seg2-saved-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                        <p class="text-slate-500 text-xs italic">Chưa có tình huống nào được lưu. Hãy chọn một tình huống phía trên để bắt đầu quy trình 5 bước nhé!</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 4: PHÂN ĐOẠN 3 - HIỂU NGHỀ ==================== -->
+        <section id="tab-seg3" class="tab-content hidden space-y-6 tab-transition">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 border border-cream-200 shadow-2xs">
+                <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
+                    <div>
+                        <span class="inline-block px-3 py-1 rounded-full bg-jade-50 text-jade-700 text-xs font-bold mb-2">Phân đoạn 3 • Hiểu nghề</span>
+                        <h2 class="font-display font-extrabold text-2xl text-slate-800">Thư viện nghề nghiệp & Trải nghiệm một ngày làm việc</h2>
+                        <p class="text-sm text-slate-600 mt-1 max-w-3xl">
+                            Tìm hiểu bức tranh chân thực về các nhóm nghề và thử nhập vai giải quyết công việc thực tế. Mọi gợi ý đều mang tính mở rộng góc nhìn, không đóng khung lựa chọn của bạn.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Bộ lọc nhóm lĩnh vực nghề nghiệp -->
+                <div id="seg3-category-filters" class="flex flex-wrap gap-2 mb-6"></div>
+
+                <!-- Thư viện thẻ nghề nghiệp -->
+                <div id="seg3-careers-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8"></div>
+
+                <!-- Chi tiết hồ sơ nghề nghiệp 6 mục & Mô phỏng 1 ngày làm việc -->
+                <div id="seg3-career-detail" class="hidden bg-cream-50 rounded-3xl p-5 sm:p-7 border border-jade-200 tab-transition">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-cream-200 pb-4 mb-5">
+                        <div>
+                            <span id="career-detail-cat" class="text-xs font-bold text-jade-700 uppercase"></span>
+                            <h3 id="career-detail-title" class="font-display font-extrabold text-2xl text-slate-800"></h3>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="toggleCareerBookmark()" id="career-bookmark-btn" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition flex items-center gap-1.5">
+                                <i class="fa-regular fa-heart"></i> <span>Quan tâm nghề này</span>
+                            </button>
+                            <button onclick="closeCareerDetail()" class="px-3 py-2 rounded-xl bg-white text-slate-600 hover:bg-cream-200 border border-cream-200 text-xs font-semibold">
+                                Đóng
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 6 Mục thông tin chuẩn của nghề -->
+                    <div id="career-six-pillars" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-7"></div>
+
+                    <!-- Khu vực Trải nghiệm một ngày làm việc -->
+                    <div class="bg-white rounded-2xl p-5 sm:p-6 border border-coral-200 shadow-2xs">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-10 h-10 rounded-xl bg-coral-100 text-coral-600 flex items-center justify-center text-lg">
+                                <i class="fa-solid fa-briefcase"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-display font-bold text-lg text-slate-800">Trải nghiệm một ngày làm việc</h4>
+                                <p class="text-xs text-slate-500">Nhập vai xử lý 2 tình huống công việc tiêu biểu để cảm nhận nhịp độ của nghề</p>
+                            </div>
+                        </div>
+
+                        <div id="career-sim-tasks" class="space-y-5"></div>
+
+                        <!-- Phản ánh sau trải nghiệm nghề -->
+                        <div id="career-sim-reflection" class="mt-6 pt-5 border-t border-cream-200 space-y-4">
+                            <h5 class="font-display font-bold text-sm text-slate-800">Tự cảm nhận sau ca làm việc thử:</h5>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Mức độ hứng thú của bạn với trải nghiệm này:</label>
+                                    <select id="career-interest-level" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm focus:outline-none focus:border-jade-500">
+                                        <option value="Rất hứng thú, muốn tìm hiểu sâu hơn">Rất hứng thú, muốn tìm hiểu sâu hơn</option>
+                                        <option value="Khá thú vị, có nhiều điều mới mẻ">Khá thú vị, có nhiều điều mới mẻ</option>
+                                        <option value="Bình thường, cần trải nghiệm thêm nghề khác">Bình thường, cần trải nghiệm thêm nghề khác</option>
+                                        <option value="Chưa thực sự phù hợp với phong cách của mình">Chưa thực sự phù hợp với phong cách của mình</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Khó khăn bạn nhận thấy hoặc năng lực muốn rèn thêm:</label>
+                                    <input type="text" id="career-challenge-note" placeholder="Ví dụ: Cần rèn tính kiên nhẫn và kỹ năng giao tiếp..." class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm focus:outline-none focus:border-jade-500" />
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <span class="text-[11px] text-slate-500 italic">* Gợi ý từ AI chỉ mang tính tham khảo, hãy trao đổi thêm với thầy cô và gia đình nhé.</span>
+                                <button onclick="completeCareerSimulation()" class="px-5 py-2.5 rounded-xl bg-coral-500 hover:bg-coral-600 text-white text-xs sm:text-sm font-semibold transition shadow-2xs">
+                                    Lưu trải nghiệm & Nhận gợi ý nhóm nghề tương đồng
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Phản hồi AI gợi mở nhóm nghề tương đồng -->
+                        <div id="career-ai-feedback" class="hidden mt-5 p-4 rounded-2xl bg-jade-50 border border-jade-200 text-sm text-slate-700 leading-relaxed"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 5: PHÂN ĐOẠN 4 - HIỂU GIÁ TRỊ VIỆC HỌC ==================== -->
+        <section id="tab-seg4" class="tab-content hidden space-y-6 tab-transition">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 border border-cream-200 shadow-2xs space-y-8">
+                <div>
+                    <span class="inline-block px-3 py-1 rounded-full bg-jade-50 text-jade-700 text-xs font-bold mb-2">Phân đoạn 4 • Hiểu giá trị việc học</span>
+                    <h2 class="font-display font-extrabold text-2xl text-slate-800">Kết nối tri thức hôm nay với mục tiêu tương lai</h2>
+                    <p class="text-sm text-slate-600 mt-1 max-w-3xl">
+                        Việc học không chỉ dừng lại ở điểm số hay kỳ thi chuyển cấp, mà là quá trình tích lũy năng lực nền tảng để bạn tự tin bước vào cuộc sống.
+                    </p>
+                </div>
+
+                <!-- 1. Bản đồ kết nối tri thức và tương lai (tương tác mở) -->
+                <div class="bg-gradient-to-br from-cream-50 to-jade-50/50 rounded-3xl p-5 sm:p-6 border border-jade-100">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h3 class="font-display font-bold text-lg text-slate-800">
+                                <i class="fa-solid fa-diagram-project text-jade-600 mr-1.5"></i> Bản đồ kết nối tri thức và tương lai
+                            </h3>
+                            <p class="text-xs text-slate-600">Chọn một môn học bên dưới để xem mạng lưới kết nối mở sang năng lực, đời sống và nhiều nhóm nghề khác nhau.</p>
+                        </div>
+                    </div>
+
+                    <!-- Nút chọn môn học -->
+                    <div id="seg4-subject-pills" class="flex flex-wrap gap-2 mb-5"></div>
+
+                    <!-- 4 Cột liên kết động -->
+                    <div id="seg4-knowledge-map" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <!-- Render bằng JS -->
+                    </div>
+                </div>
+
+                <!-- 2. Đối chiếu hướng học tập ở bậc THPT (GDPT 2018) -->
+                <div class="bg-white rounded-3xl p-5 sm:p-6 border border-cream-200">
+                    <h3 class="font-display font-bold text-lg text-slate-800 mb-2">
+                        <i class="fa-solid fa-school text-coral-500 mr-1.5"></i> Đối chiếu định hướng học tập ở bậc THPT (Chương trình GDPT 2018)
+                    </h3>
+                    <p class="text-xs sm:text-sm text-slate-600 mb-4 leading-relaxed">
+                        Ở bậc THPT, ngoài các môn học và hoạt động giáo dục bắt buộc (Ngữ văn, Toán, Ngoại ngữ 1, Lịch sử, GDTC, GDQP&AN, HĐTN-HN, Nội dung giáo dục địa phương), học sinh được chọn <strong>4 môn học lựa chọn</strong> cùng các chuyên đề học tập phù hợp với sở thích và định hướng.
+                    </p>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
+                        <div class="p-4 rounded-2xl bg-cream-50 border border-cream-200">
+                            <span class="text-xs font-bold text-jade-700 block mb-1">Nhóm Khoa học Tự nhiên & Công nghệ</span>
+                            <p class="text-xs text-slate-600 mb-2">Môn tiêu biểu: Vật lí, Hóa học, Sinh học, Tin học, Công nghệ.</p>
+                            <p class="text-[11px] text-slate-500">Phù hợp nếu bạn thích tìm tòi quy luật tự nhiên, kỹ thuật, y sinh, lập trình, nông nghiệp công nghệ cao.</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-cream-50 border border-cream-200">
+                            <span class="text-xs font-bold text-coral-600 block mb-1">Nhóm Khoa học Xã hội & Nhân văn</span>
+                            <p class="text-xs text-slate-600 mb-2">Môn tiêu biểu: Địa lí, Giáo dục Kinh tế và Pháp luật (kết hợp Ngữ văn, Lịch sử).</p>
+                            <p class="text-[11px] text-slate-500">Phù hợp nếu bạn quan tâm đến con người, truyền thông, du lịch, luật, quản trị, tâm lý, giáo dục.</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-cream-50 border border-cream-200">
+                            <span class="text-xs font-bold text-amberwarm-500 block mb-1">Nhóm Nghệ thuật & Kết hợp liên ngành</span>
+                            <p class="text-xs text-slate-600 mb-2">Môn tiêu biểu: Âm nhạc, Mỹ thuật hoặc kết hợp linh hoạt giữa Tự nhiên – Xã hội – Tin học.</p>
+                            <p class="text-[11px] text-slate-500">Phù hợp nếu bạn yêu thích thiết kế đồ họa, kiến trúc, kinh tế số, truyền thông đa phương tiện.</p>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-amberwarm-50 border border-amberwarm-100 text-xs text-slate-700 flex items-start gap-3">
+                        <i class="fa-solid fa-circle-info text-amberwarm-500 text-base mt-0.5"></i>
+                        <div>
+                            <strong>Lưu ý quan trọng khi chọn tổ hợp môn:</strong> Việc bố trí các tổ hợp môn lựa chọn phụ thuộc vào điều kiện đội ngũ giáo viên và cơ sở vật chất thực tế của từng trường THPT tại địa phương (đặc biệt sau khi sắp xếp, tổ chức lại quy mô trường lớp). Bạn nên tra cứu thông báo tuyển sinh chính thức của trường THPT dự định đăng ký và trao đổi cùng giáo viên chủ nhiệm để có phương án sát thực tế nhất.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Xác lập mục tiêu học tập cá nhân -->
+                <div class="bg-cream-50 rounded-3xl p-5 sm:p-6 border border-cream-200">
+                    <h3 class="font-display font-bold text-lg text-slate-800 mb-1">
+                        <i class="fa-solid fa-bullseye text-jade-600 mr-1.5"></i> Xác lập mục tiêu học tập & phát triển cá nhân
+                    </h3>
+                    <p class="text-xs text-slate-600 mb-5">Tự thiết kế lộ trình cho giai đoạn cuối cấp THCS và bước đệm vào lớp 10.</p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Lĩnh vực & Nhóm môn học bạn muốn chú trọng:</label>
+                            <input type="text" id="seg4-focus-subjects" placeholder="Ví dụ: Toán, Tin học, Tiếng Anh và kỹ năng thuyết trình" class="w-full px-4 py-2.5 rounded-xl bg-white border border-cream-200 text-sm focus:outline-none focus:border-jade-500" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Định hướng tổ hợp THPT bạn đang cân nhắc:</label>
+                            <input type="text" id="seg4-highschool-plan" placeholder="Ví dụ: Tổ hợp có Vật lí - Tin học - Tiếng Anh tại trường THPT gần nhà" class="w-full px-4 py-2.5 rounded-xl bg-white border border-cream-200 text-sm focus:outline-none focus:border-jade-500" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Mục tiêu giai đoạn cuối cấp THCS (lớp 9):</label>
+                            <textarea id="seg4-goal-thcs" rows="2" placeholder="Ví dụ: Nắm chắc kiến thức nền tảng, tự tin tham gia một dự án STEM của lớp..." class="w-full px-4 py-2.5 rounded-xl bg-white border border-cream-200 text-sm focus:outline-none focus:border-jade-500"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Mục tiêu dài hạn khi bước lên bậc THPT:</label>
+                            <textarea id="seg4-goal-thpt" rows="2" placeholder="Ví dụ: Tham gia câu lạc bộ khoa học/truyền thông, tìm hiểu sâu 2 nghề yêu thích..." class="w-full px-4 py-2.5 rounded-xl bg-white border border-cream-200 text-sm focus:outline-none focus:border-jade-500"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <button onclick="generateSeg4ActionPlan()" class="px-5 py-2.5 rounded-xl bg-jade-600 hover:bg-jade-700 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow-2xs">
+                            <i class="fa-solid fa-list-check"></i> AI gợi ý chia nhỏ mục tiêu & Lưu kế hoạch
+                        </button>
+                        <button onclick="switchTab('profile')" class="text-xs sm:text-sm font-semibold text-jade-700 hover:underline">
+                            Xem toàn bộ Hồ sơ điện tử của bạn →
+                        </button>
+                    </div>
+
+                    <!-- Nhiệm vụ ngắn hạn AI gợi ý -->
+                    <div id="seg4-micro-tasks" class="hidden mt-5 bg-white rounded-2xl p-5 border border-jade-200 tab-transition">
+                        <h4 class="font-display font-bold text-sm text-jade-800 mb-2">
+                            <i class="fa-solid fa-stairs mr-1.5"></i> Gợi ý chia nhỏ thành các bước hành động tuần này (bạn có thể đánh dấu khi hoàn thành):
+                        </h4>
+                        <div id="seg4-tasks-checklist" class="space-y-2 text-sm"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 6: PHÂN HỆ 2 - NHẬT KÝ AI & KỸ NĂNG ==================== -->
+        <section id="tab-journal" class="tab-content hidden space-y-6 tab-transition">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Cột trái: Không gian viết nhật ký -->
+                <div class="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-7 border border-cream-200 shadow-2xs space-y-5">
+                    <div>
+                        <span class="inline-block px-3 py-1 rounded-full bg-coral-50 text-coral-600 text-xs font-bold mb-2">Phân hệ 2 • Nhật ký phát triển cá nhân</span>
+                        <h2 class="font-display font-extrabold text-2xl text-slate-800">Ghi lại hành trình trưởng thành mỗi ngày</h2>
+                        <p class="text-xs sm:text-sm text-slate-600 mt-1">
+                            Viết ra suy nghĩ giúp bạn nhìn rõ cảm xúc và sự thay đổi của bản thân. AI sẽ lắng nghe như một người bạn đồng hành, đặt câu hỏi gợi mở chứ không chấm điểm hay phán xét.
+                        </p>
+                    </div>
+
+                    <!-- Chọn cảm xúc hôm nay -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-2">Cảm xúc hiện tại của bạn sau trải nghiệm:</label>
+                        <div id="journal-mood-picker" class="flex flex-wrap gap-2"></div>
+                    </div>
+
+                    <!-- Gắn với chặng trải nghiệm -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Hoạt động bạn vừa trải qua:</label>
+                        <select id="journal-activity-tag" class="w-full px-4 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm focus:outline-none focus:border-coral-400">
+                            <option value="Phân đoạn 1: Khám phá bản thân">Phân đoạn 1: Khám phá sở thích & năng lực bản thân</option>
+                            <option value="Phân đoạn 2: Khám phá vấn đề thực tiễn">Phân đoạn 2: Tìm hiểu vấn đề tự nhiên – xã hội</option>
+                            <option value="Phân đoạn 3: Trải nghiệm nghề nghiệp">Phân đoạn 3: Thử sức một ngày làm việc</option>
+                            <option value="Phân đoạn 4: Định hướng học tập">Phân đoạn 4: Kết nối môn học & lập kế hoạch</option>
+                            <option value="Hoạt động học tập & đời sống hàng ngày">Hoạt động học tập & đời sống hàng ngày</option>
+                        </select>
+                    </div>
+
+                    <!-- Nội dung nhật ký -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Điều tâm đắc, suy nghĩ hoặc băn khoăn của bạn:</label>
+                        <textarea id="journal-entry-text" rows="5" placeholder="Hôm nay mình nhận ra điều gì mới về bản thân? Có khó khăn nào khiến mình suy nghĩ, hay có khoảnh khắc nào làm mình thấy vui và tự tin hơn?" class="w-full px-4 py-3 rounded-2xl bg-cream-50 border border-cream-200 text-sm leading-relaxed focus:outline-none focus:border-coral-400"></textarea>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <span class="text-[11px] text-slate-400">Lưu trên thiết bị. Trợ lý phản hồi theo quy tắc, chưa kết nối mô hình AI trực tuyến.</span>
+                        <button onclick="saveJournalEntry()" class="px-6 py-3 rounded-2xl bg-coral-500 hover:bg-coral-600 text-white font-semibold text-sm transition flex items-center gap-2 shadow-2xs">
+                            <i class="fa-solid fa-paper-plane"></i>
+                            <span>Lưu nhật ký & Bắt đầu đối thoại</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Cột phải: Gợi ý rèn luyện kỹ năng / STEM & Dòng thời gian nhật ký -->
+                <div class="lg:col-span-5 space-y-6">
+                    <!-- Thẻ gợi ý hoạt động kỹ năng & STEM -->
+                    <div class="bg-gradient-to-br from-jade-50 to-cream-50 rounded-3xl p-6 border border-jade-200">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="font-display font-bold text-base text-jade-800">
+                                <i class="fa-solid fa-flask text-jade-600 mr-1.5"></i> Hoạt động kỹ năng & STEM gợi ý
+                            </h3>
+                            <button onclick="refreshSkillChallenge()" class="text-xs font-semibold text-jade-700 hover:underline">
+                                Đổi gợi ý khác
+                            </button>
+                        </div>
+                        <div id="journal-skill-box" class="bg-white rounded-2xl p-4 border border-jade-100 text-xs sm:text-sm text-slate-700 space-y-2">
+                            <!-- Render bằng JS -->
+                        </div>
+                    </div>
+
+                    <!-- Dòng thời gian nhật ký đã viết -->
+                    <div class="bg-white rounded-3xl p-6 border border-cream-200 shadow-2xs">
+                        <h3 class="font-display font-bold text-base text-slate-800 mb-4">
+                            <i class="fa-solid fa-clock-rotate-left text-coral-500 mr-1.5"></i> Hành trình ghi chép của bạn
+                        </h3>
+                        <div id="journal-timeline" class="space-y-4 max-h-[520px] overflow-y-auto pr-1">
+                            <!-- Render bằng JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 7: HỒ SƠ ĐIỆN TỬ CÁ NHÂN (ĐẦU RA 3.1e) ==================== -->
+        <section id="tab-profile" class="tab-content hidden space-y-6 tab-transition">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 border border-cream-200 shadow-2xs print-shadow-none">
+                <!-- Tiêu đề hồ sơ & Nút xuất/in -->
+                <div class="flex flex-wrap items-center justify-between gap-4 border-b border-cream-200 pb-5 mb-6">
+                    <div>
+                        <span class="inline-block px-3 py-1 rounded-full bg-jade-50 text-jade-700 text-xs font-bold mb-2">Hồ sơ điện tử tổng hợp</span>
+                        <h2 class="font-display font-extrabold text-2xl text-slate-800">Hồ sơ Khám phá và Định hướng Cá nhân</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">Hồ sơ này thuộc về bạn và luôn mở để cập nhật khi sở thích, năng lực hoặc mục tiêu của bạn phát triển.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 no-print">
+                        <button onclick="saveEditableProfile()" class="px-4 py-2.5 rounded-xl bg-jade-600 hover:bg-jade-700 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-floppy-disk"></i> Lưu chỉnh sửa hồ sơ
+                        </button>
+                        <button onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-cream-100 hover:bg-cream-200 text-slate-700 text-xs sm:text-sm font-semibold border border-cream-200 transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-print"></i> In / Lưu PDF
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Thông tin cơ bản của học sinh (không thu thập dữ liệu nhạy cảm) -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-cream-50 p-4 rounded-2xl border border-cream-200 mb-6">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Tên gọi / Biệt danh của bạn</label>
+                        <input type="text" id="prof-student-name" placeholder="Ví dụ: Minh Anh" class="w-full px-3 py-2 rounded-xl bg-white border border-cream-200 text-sm font-semibold text-slate-800" />
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Khối lớp / Trường</label>
+                        <input type="text" id="prof-student-class" placeholder="Ví dụ: Lớp 9A - THCS..." class="w-full px-3 py-2 rounded-xl bg-white border border-cream-200 text-sm text-slate-800" />
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Phương châm học tập yêu thích</label>
+                        <input type="text" id="prof-student-motto" placeholder="Ví dụ: Hiểu mình để vững bước" class="w-full px-3 py-2 rounded-xl bg-white border border-cream-200 text-sm text-slate-800" />
+                    </div>
+                </div>
+
+                <!-- 5 Phần của Hồ sơ khám phá và định hướng cá nhân (3.1e) -->
+                <div class="space-y-5">
+                    <!-- Phần 1 -->
+                    <div class="p-5 rounded-2xl border border-jade-200 bg-jade-50/30">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="font-display font-bold text-base text-jade-800">1. Hồ sơ nhận diện bản thân</h3>
+                            <button onclick="switchTab('seg1')" class="text-xs font-semibold text-jade-700 hover:underline no-print">Cập nhật ở Chặng 1 →</button>
+                        </div>
+                        <textarea id="prof-part1" rows="3" class="w-full p-3 rounded-xl bg-white border border-cream-200 text-sm text-slate-700 leading-relaxed" placeholder="Chưa có dữ liệu. Hãy hoàn thành Phân đoạn 1 hoặc nhập trực tiếp tại đây..."></textarea>
+                    </div>
+
+                    <!-- Phần 2 -->
+                    <div class="p-5 rounded-2xl border border-cream-200 bg-cream-50/40">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="font-display font-bold text-base text-slate-800">2. Hồ sơ khám phá thế giới</h3>
+                            <button onclick="switchTab('seg2')" class="text-xs font-semibold text-jade-700 hover:underline no-print">Cập nhật ở Chặng 2 →</button>
+                        </div>
+                        <textarea id="prof-part2" rows="3" class="w-full p-3 rounded-xl bg-white border border-cream-200 text-sm text-slate-700 leading-relaxed" placeholder="Chưa có dữ liệu. Hãy khám phá một tình huống thực tiễn ở Phân đoạn 2..."></textarea>
+                    </div>
+
+                    <!-- Phần 3 -->
+                    <div class="p-5 rounded-2xl border border-cream-200 bg-cream-50/40">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="font-display font-bold text-base text-slate-800">3. Hồ sơ khám phá nghề nghiệp</h3>
+                            <button onclick="switchTab('seg3')" class="text-xs font-semibold text-jade-700 hover:underline no-print">Cập nhật ở Chặng 3 →</button>
+                        </div>
+                        <textarea id="prof-part3" rows="3" class="w-full p-3 rounded-xl bg-white border border-cream-200 text-sm text-slate-700 leading-relaxed" placeholder="Chưa có dữ liệu. Hãy thử trải nghiệm một ngày làm việc ở Phân đoạn 3..."></textarea>
+                    </div>
+
+                    <!-- Phần 4 -->
+                    <div class="p-5 rounded-2xl border border-cream-200 bg-cream-50/40">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="font-display font-bold text-base text-slate-800">4. Bản đồ giá trị học tập & Phương án THPT</h3>
+                            <button onclick="switchTab('seg4')" class="text-xs font-semibold text-jade-700 hover:underline no-print">Cập nhật ở Chặng 4 →</button>
+                        </div>
+                        <textarea id="prof-part4" rows="3" class="w-full p-3 rounded-xl bg-white border border-cream-200 text-sm text-slate-700 leading-relaxed" placeholder="Chưa có dữ liệu. Hãy đối chiếu định hướng môn học ở Phân đoạn 4..."></textarea>
+                    </div>
+
+                    <!-- Phần 5 -->
+                    <div class="p-5 rounded-2xl border border-coral-200 bg-coral-50/30">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="font-display font-bold text-base text-coral-700">5. Kế hoạch phát triển cá nhân</h3>
+                            <button onclick="switchTab('seg4')" class="text-xs font-semibold text-coral-600 hover:underline no-print">Điều chỉnh mục tiêu →</button>
+                        </div>
+                        <textarea id="prof-part5" rows="3" class="w-full p-3 rounded-xl bg-white border border-cream-200 text-sm text-slate-700 leading-relaxed" placeholder="Chưa có dữ liệu. Hãy xác lập mục tiêu cuối cấp THCS & THPT ở Phân đoạn 4..."></textarea>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    <section id="tab-review" class="tab-content hidden bg-white rounded-3xl p-6 border border-cream-200 space-y-4"><h2 class="text-2xl font-bold">Đánh giá website</h2><p>Phản hồi về tính dễ sử dụng, độ sâu nội dung và ích lợi đối với định hướng học tập.</p><label class="block">Mức độ hài lòng<select id="review-rating" class="block w-full border rounded-xl p-3"><option value="">Chọn mức đánh giá</option><option>5 – Rất hài lòng</option><option>4 – Hài lòng</option><option>3 – Bình thường</option><option>2 – Chưa hài lòng</option><option>1 – Không hài lòng</option></select></label><label class="block">Điều hữu ích, khó khăn và đề xuất cải thiện<textarea id="review-note" rows="5" class="block w-full border rounded-xl p-3"></textarea></label><button onclick="saveReview()" class="bg-jade-600 text-white rounded-xl px-5 py-3">Gửi đánh giá</button><p class="text-sm">Đánh giá đã lưu trên thiết bị: <span id="review-count">0</span>. Không gửi lên máy chủ.</p></section></main>
+
+    <!-- Footer nhẹ nhàng -->
+    <footer class="bg-white border-t border-cream-200 py-5 mt-10 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+            <p><strong class="text-jade-700">HĐTN AI</strong> • Đồng hành trải nghiệm & định hướng phát triển bản thân cho học sinh lớp 9.</p>
+            <p>Mọi gợi ý từ AI mang tính tham khảo mở rộng góc nhìn — hãy luôn trao đổi cùng thầy cô và gia đình.</p>
+        </div>
+    </footer>
+
+    <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+    <script>
+        // 1. DỮ LIỆU NỀN TẢNG CHO CÁC PHÂN ĐOẠN
+        const SEG1_CONFIG = {
+            scenarios: [
+                { id: 'design', icon: 'fa-palette', title: 'Thiết kế không gian & poster', desc: 'Vẽ sơ đồ gian hàng, trang trí góc tái chế bắt mắt.' },
+                { id: 'research', icon: 'fa-magnifying-glass-chart', title: 'Tìm hiểu số liệu & giải pháp', desc: 'Thu thập thông tin rác thải nhựa và cách phân loại khoa học.' },
+                { id: 'host', icon: 'fa-microphone-lines', title: 'Thuyết trình & kết nối khách', desc: 'Giới thiệu ý tưởng của lớp và tổ chức mini-game tương tác.' },
+                { id: 'coord', icon: 'fa-people-group', title: 'Điều phối & chuẩn bị hậu cần', desc: 'Lập danh sách vật dụng, phân công thời gian để cả nhóm chạy mượt.' }
+            ],
+            interests: ['Khám phá tự nhiên & thí nghiệm', 'Công nghệ & lập trình', 'Vẽ, thiết kế & thủ công', 'Viết lách & kể chuyện', 'Thể thao & vận động', 'Âm nhạc & nghệ thuật biểu diễn', 'Tìm hiểu lịch sử & văn hóa', 'Hoạt động thiện nguyện & cộng đồng', 'Kinh doanh nhỏ & lập kế hoạch'],
+            abilities: ['Quan sát chi tiết', 'Giải thích vấn đề dễ hiểu', 'Tư duy logic & tính toán', 'Sáng tạo ý tưởng mới', 'Lắng nghe & đồng cảm', 'Sử dụng công cụ số', 'Tổ chức & sắp xếp công việc', 'Làm việc khéo léo bằng tay'],
+            workModes: ['Thích làm việc độc lập để tập trung sâu', 'Thích làm việc nhóm để trao đổi ý tưởng', 'Linh hoạt cả hai tùy tính chất công việc'],
+            thinkingStyles: ['Phân tích từng bước rõ ràng, có cơ sở', 'Sáng tạo, thử nghiệm nhiều cách tiếp cận mới', 'Thực hành trực tiếp, vừa làm vừa rút kinh nghiệm'],
+            values: ['Sự sáng tạo & tự do khám phá', 'Giúp ích cho mọi người & cộng đồng', 'Sự chính xác & tri thức khoa học', 'Sự hài hòa & gắn kết bạn bè', 'Tính tự lập & trách nhiệm', 'Bảo vệ thiên nhiên & môi trường'],
+            growthNeeds: ['Tự tin thuyết trình trước đám đông', 'Quản lý thời gian ôn tập hiệu quả', 'Kỹ năng làm việc nhóm & phản biện', 'Ứng dụng Tin học & AI vào học tập', 'Kiên trì khi gặp bài toán/vấn đề khó', 'Giao tiếp tiếng Anh tự tin hơn']
+        };
+
+        const SEG2_SCENARIOS = [
+            {
+                id: 'env-plastic',
+                domain: 'Tự nhiên & Môi trường',
+                color: 'jade',
+                icon: 'fa-leaf',
+                title: 'Rác thải nhựa dùng một lần quanh cổng trường và khu dân cư',
+                summary: 'Sau giờ tan học, lượng ly nhựa, túi nilon tại khu vực cổng trường tăng nhanh, gây tắc nghẽn rãnh thoát nước khi mưa lớn.',
+                visualSvg: `<svg viewBox="0 0 320 110" class="w-full h-28 rounded-xl bg-jade-50 p-2"><rect x="20" y="75" width="280" height="20" rx="6" fill="#AEE6D2"/><circle cx="70" cy="45" r="22" fill="#1D8A6B" opacity="0.2"/><path d="M70 28 C82 40, 82 55, 70 62 C58 55, 58 40, 70 28 Z" fill="#1D8A6B"/><rect x="145" y="32" width="34" height="43" rx="6" fill="#F27D59" opacity="0.8"/><text x="162" y="58" font-size="10" fill="white" text-anchor="middle" font-weight="bold">3R</text><circle cx="245" cy="48" r="18" fill="#157056" opacity="0.25"/><path d="M238 48 L244 54 L254 42" stroke="#157056" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
+                causesAndSigns: 'Biểu hiện: Rác thải nhựa lẫn với rác hữu cơ khiến việc thu gom khó khăn; khi trời mưa rác trôi xuống cống rãnh. Nguyên nhân: Thói quen tiện lợi khi mua đồ ăn nhanh, thiếu thùng phân loại tại nguồn và chưa có phương án thay thế bao bì thân thiện.',
+                subjects: ['Khoa học tự nhiên (Hóa học & Sinh học)', 'Địa lí', 'Giáo dục công dân', 'Tin học & Công nghệ', 'Ngữ văn'],
+                interdisciplinaryAI: 'Ở góc độ KHTN lớp 9, nhựa tổng hợp (polime) mất hàng trăm năm để phân hủy và có thể tạo vi nhựa ảnh hưởng hệ sinh thái. Địa lí giúp phân tích dòng chảy thoát nước khu vực; GDCD gợi mở ý thức cộng đồng; còn Tin học giúp thiết kế chiến dịch truyền thông trực quan lan tỏa thói quen mang bình nước cá nhân.'
+            },
+            {
+                id: 'tech-ai-study',
+                domain: 'Khoa học & Công nghệ',
+                color: 'coral',
+                icon: 'fa-microchip',
+                title: 'Sử dụng công cụ Trí tuệ nhân tạo (AI) trong học tập của học sinh THCS',
+                summary: 'Nhiều bạn dùng AI để tóm tắt bài hoặc giải bài tập rất nhanh, nhưng đôi khi chép nguyên văn dẫn đến hổng kiến thức nền tảng.',
+                visualSvg: `<svg viewBox="0 0 320 110" class="w-full h-28 rounded-xl bg-coral-50 p-2"><rect x="115" y="20" width="90" height="70" rx="14" fill="#F27D59" opacity="0.2"/><circle cx="160" cy="55" r="22" fill="#E5633C"/><text x="160" y="60" font-size="12" fill="white" text-anchor="middle" font-weight="bold">AI</text><line x1="65" y1="55" x2="115" y2="55" stroke="#E5633C" stroke-width="2" stroke-dasharray="4"/><line x1="205" y1="55" x2="255" y2="55" stroke="#E5633C" stroke-width="2" stroke-dasharray="4"/><circle cx="55" cy="55" r="12" fill="#1D8A6B"/><circle cx="265" cy="55" r="12" fill="#1D8A6B"/></svg>`,
+                causesAndSigns: 'Biểu hiện: Phụ thuộc vào đáp án có sẵn, giảm khả năng tự suy luận; đôi khi AI đưa ra thông tin chưa chính xác nhưng người dùng không kiểm chứng. Nguyên nhân: Chưa nắm rõ nguyên lý hoạt động của AI và thiếu phương pháp đặt câu hỏi gợi mở.',
+                subjects: ['Tin học', 'Toán học', 'Ngữ văn', 'Giáo dục công dân', 'Tiếng Anh'],
+                interdisciplinaryAI: 'Tin học lớp 9 giúp bạn hiểu AI học từ dữ liệu xác suất nên có thể sai sót. Toán học rèn tư duy phản biện và kiểm chứng logic. Ngữ văn giúp bạn diễn đạt câu hỏi rõ ràng và giữ giọng văn chân thật của chính mình thay vì sao chép.'
+            },
+            {
+                id: 'econ-local-tourism',
+                domain: 'Kinh tế & Xã hội',
+                color: 'amber',
+                icon: 'fa-store',
+                title: 'Phát triển sản phẩm thủ công và du lịch trải nghiệm tại địa phương',
+                summary: 'Địa phương có nhiều đặc sản và nghề truyền thống lâu đời nhưng giới trẻ ít biết đến và việc quảng bá còn hạn chế.',
+                visualSvg: `<svg viewBox="0 0 320 110" class="w-full h-28 rounded-xl bg-amberwarm-50 p-2"><path d="M40 85 L100 35 L160 85 Z" fill="#D97706" opacity="0.25"/><path d="M120 85 L190 25 L260 85 Z" fill="#1D8A6B" opacity="0.25"/><circle cx="250" cy="30" r="12" fill="#F27D59"/></svg>`,
+                causesAndSigns: 'Biểu hiện: Sản phẩm chất lượng tốt nhưng mẫu mã chưa bắt mắt, thiếu câu chuyện văn hóa đi kèm và ít hiện diện trên nền tảng số. Nguyên nhân: Thiếu sự kết nối giữa nghệ nhân lớn tuổi và tư duy sáng tạo số của thế hệ trẻ.',
+                subjects: ['Địa lí', 'Lịch sử', 'Công nghệ', 'Tin học', 'Mỹ thuật'],
+                interdisciplinaryAI: 'Địa lí giúp xác định thế mạnh tài nguyên và tuyến điểm du lịch địa phương; Lịch sử khai thác câu chuyện nguồn gốc làng nghề; Mỹ thuật và Tin học hỗ trợ thiết kế bao bì, xây dựng bản đồ số giới thiệu sản phẩm đến du khách.'
+            },
+            {
+                id: 'cult-heritage',
+                domain: 'Văn hóa & Con người',
+                color: 'jade',
+                icon: 'fa-landmark',
+                title: 'Giữ gìn tiếng nói, làn điệu dân ca và di tích lịch sử quê hương',
+                summary: 'Trong nhịp sống hiện đại với mạng xã hội sôi động, nhiều làn điệu dân ca và câu chuyện di tích địa phương đứng trước nguy cơ mai một.',
+                visualSvg: `<svg viewBox="0 0 320 110" class="w-full h-28 rounded-xl bg-jade-50 p-2"><rect x="85" y="45" width="150" height="45" rx="6" fill="#1D8A6B" opacity="0.2"/><polygon points="75,45 160,18 245,45" fill="#157056"/><rect x="145" y="60" width="30" height="30" fill="#F27D59" opacity="0.8"/></svg>`,
+                causesAndSigns: 'Biểu hiện: Học sinh ít có dịp tiếp xúc trực tiếp với nghệ nhân; tư liệu về di tích còn khô khan. Nguyên nhân: Hình thức truyền tải chưa gần gũi với thị hiếu của lứa tuổi học sinh THCS.',
+                subjects: ['Lịch sử', 'Ngữ văn', 'Âm nhạc', 'Nội dung giáo dục địa phương', 'Tin học'],
+                interdisciplinaryAI: 'Lịch sử và Giáo dục địa phương giúp hiểu giá trị cội nguồn; Ngữ văn và Âm nhạc giúp cảm thụ vẻ đẹp ngôn từ, giai điệu; Tin học mở ra cách làm podcast, video ngắn hoặc triển lãm ảnh số để di sản sống động hơn với bạn bè đồng trang lứa.'
+            }
+        ];
+
+        const SEG3_CAREERS = [
+            {
+                id: 'software-dev',
+                category: 'Công nghệ & Kỹ thuật',
+                title: 'Kỹ sư Phát triển Phần mềm & Ứng dụng AI',
+                icon: 'fa-laptop-code',
+                summary: 'Xây dựng ứng dụng, website và tích hợp trí tuệ nhân tạo để giải quyết nhu cầu học tập, y tế, đời sống.',
+                sixPillars: {
+                    nature: 'Phân tích bài toán thực tế, thiết kế thuật toán, viết mã lệnh, kiểm thử và cải tiến sản phẩm số theo phản hồi người dùng.',
+                    subjects: 'Tin học, Toán học, Tiếng Anh, Vật lí.',
+                    skills: 'Tư duy logic, giải quyết vấn đề, tự học công nghệ mới, làm việc nhóm và giao tiếp kỹ thuật.',
+                    environment: 'Văn phòng công nghệ năng động hoặc làm việc linh hoạt từ xa, thường xuyên trao đổi qua công cụ số.',
+                    challenges: 'Công nghệ thay đổi nhanh đòi hỏi học tập suốt đời; cần sự kiên nhẫn khi tìm và sửa lỗi hệ thống.',
+                    pathway: 'THPT (chú trọng Toán, Tin, Ngoại ngữ) → Đại học/Cao đẳng ngành CNTT, Khoa học máy tính, Kỹ thuật phần mềm.'
+                },
+                simTasks: [
+                    {
+                        question: 'Tình huống 1 (Buổi sáng): Nhóm của bạn phát triển ứng dụng nhắc lịch ôn tập cho học sinh lớp 9, nhưng các bạn thử nghiệm phản hồi rằng giao diện hơi rối mắt. Bạn sẽ xử lý thế nào?',
+                        options: [
+                            'Phỏng vấn nhanh 5 bạn học sinh xem nút nào khó tìm nhất, sau đó đơn giản hóa màn hình chính.',
+                            'Giữ nguyên giao diện vì đã lập trình xong, chỉ viết thêm hướng dẫn sử dụng dài 3 trang.',
+                            'Xóa toàn bộ ứng dụng để làm lại từ đầu mà chưa hỏi ý kiến người dùng.'
+                        ],
+                        bestHint: 0,
+                        feedback: 'Lắng nghe người dùng và tối giản trải nghiệm là bước rất quan trọng của người làm sản phẩm công nghệ!'
+                    },
+                    {
+                        question: 'Tình huống 2 (Buổi chiều): Hệ thống gợi ý bài tập bị lặp lại cùng một câu hỏi 3 lần liên tiếp. Bạn sẽ làm gì?',
+                        options: [
+                            'Kiểm tra lại điều kiện lọc dữ liệu trong mã nguồn và chạy thử với nhiều trường hợp khác nhau.',
+                            'Bỏ qua vì nghĩ chắc ít người gặp lỗi này.',
+                            'Tắt luôn tính năng gợi ý để đỡ phải sửa.'
+                        ],
+                        bestHint: 0,
+                        feedback: 'Sự tỉ mỉ và tư duy truy tìm nguyên nhân gốc rễ giúp phần mềm vận hành tin cậy.'
+                    }
+                ],
+                similarCareers: ['Chuyên viên Phân tích Dữ liệu', 'Kỹ sư Tự động hóa & Robotics', 'Thiết kế Trải nghiệm Người dùng (UI/UX)']
+            },
+            {
+                id: 'media-designer',
+                category: 'Nghệ thuật & Truyền thông',
+                title: 'Nhà Thiết kế Truyền thông Đa phương tiện',
+                icon: 'fa-bezier-curve',
+                summary: 'Kết hợp hình ảnh, âm thanh, chữ viết và công nghệ số để truyền tải thông điệp giáo dục, văn hóa, thương hiệu.',
+                sixPillars: {
+                    nature: 'Lên ý tưởng thị giác, thiết kế ấn phẩm đồ họa, dựng video ngắn, xây dựng câu chuyện truyền thông trên nền tảng số.',
+                    subjects: 'Mỹ thuật, Ngữ văn, Tin học, Lịch sử & Văn hóa.',
+                    skills: 'Cảm thụ thẩm mỹ, tư duy kể chuyện, sáng tạo nội dung, sử dụng phần mềm đồ họa và lắng nghe nhu cầu khán giả.',
+                    environment: 'Studio sáng tạo, tòa soạn, công ty truyền thông hoặc làm việc độc lập theo dự án.',
+                    challenges: 'Áp lực tiến độ sáng tạo liên tục; cần cân bằng giữa cái tôi nghệ thuật và thông điệp thực tế.',
+                    pathway: 'THPT (kết hợp Mỹ thuật/Ngữ văn/Tin học) → Đại học/Cao đẳng ngành Thiết kế đồ họa, Truyền thông đa phương tiện.'
+                },
+                simTasks: [
+                    {
+                        question: 'Tình huống 1: Bạn được nhờ thiết kế poster cổ động "Đọc sách mỗi ngày" cho thư viện trường THCS. Bạn chọn hướng tiếp cận nào?',
+                        options: [
+                            'Dùng hình ảnh minh họa gần gũi với học sinh lớp 9, câu khẩu hiệu ngắn gọn và bố cục màu sắc tươi sáng.',
+                            'Chèn thật nhiều chữ giải thích lợi ích của việc đọc sách kín cả mặt giấy.',
+                            'Dùng tông màu tối buồn bã để tạo cảm giác nghiêm túc.'
+                        ],
+                        bestHint: 0,
+                        feedback: 'Thiết kế hiệu quả luôn bắt đầu từ việc hiểu đúng đối tượng người xem và truyền cảm hứng tích cực.'
+                    },
+                    {
+                        question: 'Tình huống 2: Khi trình bày bản phác thảo, thầy cô góp ý màu chữ hơi khó đọc từ xa. Bạn phản ứng ra sao?',
+                        options: [
+                            'Cảm ơn góp ý, thử nghiệm tăng độ tương phản màu nền – màu chữ và kiểm tra lại ở khoảng cách xa.',
+                            'Giải thích rằng màu nhạt mới mang tính nghệ thuật và giữ nguyên.',
+                            'Tự ái và xin rút khỏi nhóm thiết kế.'
+                        ],
+                        bestHint: 0,
+                        feedback: 'Cởi mở đón nhận phản hồi giúp sản phẩm sáng tạo vừa đẹp vừa truyền tải rõ ràng.'
+                    }
+                ],
+                similarCareers: ['Biên tập viên Nội dung số', 'Kiến trúc sư Cảnh quan', 'Nhà làm phim Tài liệu & Giáo dục']
+            },
+            {
+                id: 'env-engineer',
+                category: 'Khoa học & Môi trường',
+                title: 'Chuyên gia Môi trường & Phát triển Bền vững',
+                icon: 'fa-seedling',
+                summary: 'Nghiên cứu giải pháp bảo vệ nguồn nước, không khí, xử lý rác thải và thích ứng biến đổi khí hậu cho cộng đồng.',
+                sixPillars: {
+                    nature: 'Khảo sát chất lượng môi trường, đánh giá tác động sinh thái, đề xuất mô hình tái chế và năng lượng sạch.',
+                    subjects: 'Khoa học tự nhiên (Hóa học, Sinh học, Vật lí), Địa lí, Toán học.',
+                    skills: 'Quan sát thực địa, phân tích mẫu số liệu, tư duy hệ thống và thuyết phục cộng đồng cùng hành động.',
+                    environment: 'Kết hợp giữa phòng thí nghiệm, văn phòng quy hoạch và khảo sát thực tế tại rừng, sông ngòi, khu công nghiệp.',
+                    challenges: 'Giải quyết hài hòa bài toán giữa phát triển kinh tế và bảo vệ thiên nhiên cần nhiều kiên trì.',
+                    pathway: 'THPT (chú trọng KHTN, Địa lí) → Đại học ngành Khoa học môi trường, Kỹ thuật môi trường, Quản lý tài nguyên.'
+                },
+                simTasks: [
+                    {
+                        question: 'Tình huống 1: Một con kênh gần khu dân cư có hiện tượng cá nổi và nước đổi màu. Bước đầu tiên khi khảo sát hiện trường là gì?',
+                        options: [
+                            'Ghi nhận vị trí, thời điểm, thu thập mẫu nước đúng quy trình và quan sát các nguồn xả thải xung quanh.',
+                            'Đưa ra kết luận ngay trên mạng xã hội khi chưa có kết quả kiểm nghiệm.',
+                            'Chỉ đứng nhìn từ xa và ước lượng bằng mắt thường.'
+                        ],
+                        bestHint: 0,
+                        feedback: 'Tác phong khoa học luôn dựa trên dữ liệu thực chứng và quy trình đo đạc chuẩn xác.'
+                    },
+                    {
+                        question: 'Tình huống 2: Đề xuất mô hình phân loại rác tại trường học nhưng học sinh hay bỏ nhầm ngăn. Bạn cải tiến điều gì?',
+                        options: [
+                            'Gắn hình ảnh trực quan ngay trên nắp thùng rác và tổ chức đội xung kích hướng dẫn trong tuần đầu.',
+                            'Cất hết thùng phân loại đi vì nghĩ học sinh không thực hiện được.',
+                            'Viết thông báo phạt thật nặng ngay lập tức.'
+                        ],
+                        bestHint: 0,
+                        feedback: 'Giải pháp môi trường bền vững luôn gắn với thiết kế thuận tiện và nâng cao nhận thức tự nguyện.'
+                    }
+                ],
+                similarCareers: ['Kỹ sư Năng lượng Tái tạo', 'Nhà Nông học Công nghệ cao', 'Chuyên viên Quy hoạch Đô thị xanh']
+            },
+            {
+                id: 'teacher-counselor',
+                category: 'Xã hội & Giáo dục',
+                title: 'Giáo viên & Chuyên viên Hướng nghiệp Học đường',
+                icon: 'fa-chalkboard-user',
+                summary: 'Truyền cảm hứng học tập, đồng hành cùng học sinh khám phá năng lực và xây dựng môi trường học đường tích cực.',
+                sixPillars: {
+                    nature: 'Thiết kế bài học tương tác, lắng nghe tâm tư học sinh, tổ chức hoạt động trải nghiệm và kết nối gia đình – nhà trường.',
+                    subjects: 'Ngữ văn, Lịch sử, Địa lí hoặc các môn chuyên ngành giảng dạy, Tâm lý giáo dục.',
+                    skills: 'Thấu cảm, giao tiếp sư phạm, truyền đạt mạch lạc, tổ chức hoạt động nhóm và kiên nhẫn.',
+                    environment: 'Trường học, trung tâm giáo dục kỹ năng, tổ chức phát triển thanh thiếu niên.',
+                    challenges: 'Mỗi học sinh có cá tính và nhịp độ phát triển khác nhau, đòi hỏi sự tinh tế và không ngừng đổi mới phương pháp.',
+                    pathway: 'THPT (nền tảng vững các môn cơ bản và môn chuyên ngành) → Đại học Sư phạm hoặc Tâm lý giáo dục.'
+                },
+                simTasks: [
+                    {
+                        question: 'Tình huống 1: Một học sinh lớp 9 chia sẻ rằng em thấy tự ti vì điểm Toán chưa cao bằng các bạn nên nghĩ mình không có khả năng gì. Bạn sẽ trò chuyện thế nào?',
+                        options: [
+                            'Lắng nghe em, cùng em nhìn lại những điểm mạnh khác (như sự khéo léo, tinh thần trách nhiệm) và tìm cách học Toán từng bước nhỏ.',
+                            'So sánh em với các bạn điểm cao để tạo áp lực cố gắng.',
+                            'Khuyên em bỏ hẳn môn Toán để chỉ làm việc khác.'
+                        ],
+                        bestHint: 0,
+                        feedback: 'Sự đồng hành không phán xét giúp học sinh nhận ra giá trị đa dạng của bản thân và lấy lại động lực.'
+                    },
+                    {
+                        question: 'Tình huống 2: Khi tổ chức tiết Hoạt động trải nghiệm, cả lớp hơi trầm lắng. Bạn sẽ khuấy động không khí bằng cách nào?',
+                        options: [
+                            'Đặt một câu hỏi tình huống gần gũi với đời sống và chia nhóm thảo luận nhanh trong 3 phút.',
+                            'Đọc liên tục tài liệu từ đầu đến cuối tiết.',
+                            'Yêu cầu cả lớp giữ im lặng tuyệt đối.'
+                        ],
+                        bestHint: 0,
+                        feedback: 'Trao quyền chủ động và gắn với trải nghiệm thực tế giúp lớp học sôi nổi tự nhiên.'
+                    }
+                ],
+                similarCareers: ['Chuyên viên Công tác Xã hội', 'Điều phối viên Dự án Cộng đồng', 'Chuyên viên Đào tạo & Phát triển Nhân lực']
+            },
+            {
+                id: 'sustainable-biz',
+                category: 'Kinh tế & Dịch vụ',
+                title: 'Quản trị Du lịch Bền vững & Kinh tế Địa phương',
+                icon: 'fa-map-location-dot',
+                summary: 'Xây dựng các sản phẩm du lịch văn hóa – sinh thái, kết nối dịch vụ địa phương và quảng bá bản sắc quê hương.',
+                sixPillars: {
+                    nature: 'Thiết kế hành trình trải nghiệm, quản lý chất lượng dịch vụ, kết nối cộng đồng bản địa và quảng bá điểm đến.',
+                    subjects: 'Địa lí, Lịch sử, Ngoại ngữ, Giáo dục Kinh tế và Pháp luật, Tin học.',
+                    skills: 'Giao tiếp đa văn hóa, tổ chức sự kiện, xử lý tình huống linh hoạt, tư duy dịch vụ tận tâm.',
+                    environment: 'Khu du lịch sinh thái, bảo tàng, doanh nghiệp lữ hành hoặc các dự án khởi nghiệp địa phương.',
+                    challenges: 'Cần phối hợp nhiều bộ phận cùng lúc và thích ứng nhanh với thời tiết, nhu cầu đa dạng của du khách.',
+                    pathway: 'THPT (chú trọng Địa lí, Lịch sử, Ngoại ngữ) → Đại học/Cao đẳng ngành Quản trị dịch vụ du lịch, Kinh tế.'
+                },
+                simTasks: [
+                    {
+                        question: 'Tình huống 1: Đoàn khách tham quan làng nghề truyền thống gặp trời mưa bất chợt ngoài dự kiến. Bạn điều chỉnh lịch trình thế nào?',
+                        options: [
+                            'Chuyển sang hoạt động trải nghiệm làm sản phẩm thủ công trong nhà cùng nghệ nhân và kể chuyện lịch sử làng nghề.',
+                            'Hủy toàn bộ chuyến đi và để khách tự tìm chỗ trú.',
+                            'Vẫn đưa đoàn đi bộ ngoài trời mưa cho đúng giờ.'
+                        ],
+                        bestHint: 0,
+                        feedback: 'Sự linh hoạt biến trở ngại thành trải nghiệm đáng nhớ chính là bản lĩnh của người làm dịch vụ!'
+                    },
+                    {
+                        question: 'Tình huống 2: Làm sao để du khách vừa vui chơi vừa tôn trọng văn hóa và môi trường địa phương?',
+                        options: [
+                            'Chia sẻ những điều thú vị về phong tục bản địa ngay đầu hành trình và chuẩn bị sẵn túi vải/bình nước thân thiện.',
+                            'Không nhắc gì vì sợ làm khách mất tự nhiên.',
+                            'Chỉ tập trung bán thật nhiều quà lưu niệm.'
+                        ],
+                        bestHint: 0,
+                        feedback: 'Du lịch bền vững tạo ra niềm vui cho du khách đồng thời gìn giữ giá trị cho cộng đồng.'
+                    }
+                ],
+                similarCareers: ['Chuyên viên Tổ chức Sự kiện', 'Chuyên viên Phát triển Thương hiệu', 'Quản lý Chuỗi cung ứng Nông sản']
+            }
+        ];
+
+        const SEG4_SUBJECT_MAPS = {
+            'Toán học': {
+                competencies: ['Tư duy logic & suy luận chặt chẽ', 'Phân tích số liệu & mô hình hóa', 'Giải quyết vấn đề theo từng bước'],
+                applications: ['Lập kế hoạch tài chính cá nhân', 'Đọc hiểu biểu đồ kinh tế – khí hậu', 'Tối ưu hóa thời gian và nguồn lực'],
+                careers: ['Kỹ sư Phần mềm & AI', 'Chuyên viên Phân tích Dữ liệu', 'Kiến trúc sư', 'Kinh tế & Tài chính', 'Kỹ thuật Tự động hóa']
+            },
+            'Ngữ văn': {
+                competencies: ['Diễn đạt mạch lạc & thuyết phục', 'Thấu cảm tâm lý & văn hóa con người', 'Tư duy phản biện & tổng hợp thông tin'],
+                applications: ['Viết thư, báo cáo, kịch bản truyền thông', 'Thuyết trình & đàm phán trong nhóm', 'Kể câu chuyện giá trị cho sản phẩm/dự án'],
+                careers: ['Truyền thông & Báo chí', 'Giáo viên & Hướng nghiệp', 'Luật & Hành chính công', 'Biên kịch & Sáng tạo nội dung', 'Quản trị Nhân sự']
+            },
+            'Khoa học tự nhiên': {
+                competencies: ['Quan sát, đặt giả thuyết & thực nghiệm', 'Hiểu quy luật vận hành của tự nhiên & cơ thể', 'Ứng dụng nguyên lý khoa học vào kỹ thuật'],
+                applications: ['Chăm sóc sức khỏe & dinh dưỡng khoa học', 'Bảo vệ môi trường & tiết kiệm năng lượng', 'Chế tạo sản phẩm STEM hữu ích'],
+                careers: ['Y dược & Chăm sóc sức khỏe', 'Chuyên gia Môi trường', 'Kỹ sư Năng lượng & Vật liệu', 'Nông nghiệp Công nghệ cao', 'Nghiên cứu Sinh học']
+            },
+            'Lịch sử & Địa lí': {
+                competencies: ['Tư duy không gian & bối cảnh thời gian', 'Phân tích mối liên hệ kinh tế – xã hội – tự nhiên', 'Trân trọng bản sắc văn hóa & hội nhập'],
+                applications: ['Hiểu tin tức thời sự & xu hướng phát triển vùng', 'Lập kế hoạch hành trình & bảo tồn di sản', 'Đánh giá tiềm năng phát triển của địa phương'],
+                careers: ['Quản trị Du lịch Bền vững', 'Quy hoạch Đô thị & Môi trường', 'Ngoại giao & Quan hệ Quốc tế', 'Bảo tàng & Di sản văn hóa', 'Logistics & Thương mại']
+            },
+            'Tin học & Công nghệ': {
+                competencies: ['Tư duy máy tính & tự động hóa', 'Khai thác thông tin số an toàn, có trách nhiệm', 'Thiết kế kỹ thuật & sáng tạo sản phẩm số'],
+                applications: ['Sử dụng AI hỗ trợ học tập hiệu quả', 'Bảo vệ dữ liệu cá nhân trên mạng', 'Thiết kế poster, video, bảng tính quản lý dự án'],
+                careers: ['Phát triển Phần mềm & AI', 'Thiết kế Đa phương tiện (UI/UX)', 'An toàn Thông tin', 'Kỹ thuật Cơ điện tử', 'Thương mại Điện tử']
+            },
+            'Ngoại ngữ': {
+                competencies: ['Giao tiếp đa văn hóa tự tin', 'Tiếp cận kho tri thức quốc tế mở rộng', 'Linh hoạt trong tư duy ngôn ngữ'],
+                applications: ['Đọc tài liệu khoa học, công nghệ mới nhất', 'Kết nối bạn bè và dự án giao lưu quốc tế', 'Hỗ trợ du khách và quảng bá văn hóa Việt Nam'],
+                careers: ['Biên – Phiên dịch & Ngôn ngữ', 'Du lịch & Hàng không', 'Kinh doanh Quốc tế', 'Công nghệ Thông tin toàn cầu', 'Giáo dục & Nghiên cứu']
+            }
+        };
+
+        const JOURNAL_MOODS = [
+            { id: 'inspired', label: 'Hào hứng & Khám phá', icon: 'fa-sun', color: 'bg-amberwarm-100 text-amberwarm-500 border-amberwarm-200' },
+            { id: 'calm', label: 'Bình yên & Thấu hiểu', icon: 'fa-leaf', color: 'bg-jade-100 text-jade-700 border-jade-200' },
+            { id: 'curious', label: 'Tò mò & Đặt câu hỏi', icon: 'fa-compass', color: 'bg-sky-100 text-sky-700 border-sky-200' },
+            { id: 'thoughtful', label: 'Hơi băn khoăn, cần suy ngẫm', icon: 'fa-cloud', color: 'bg-coral-100 text-coral-600 border-coral-200' }
+        ];
+
+        const SKILL_CHALLENGES = [
+            {
+                tag: 'Trải nghiệm STEM nhỏ tại nhà',
+                title: 'Thử thách "Kiểm toán năng lượng & rác thải 24 giờ"',
+                desc: 'Ghi chép lại lượng điện/nước hoặc bao bì nhựa gia đình sử dụng trong 1 ngày, vẽ biểu đồ nhỏ bằng giấy hoặc bảng tính và đề xuất 1 mẹo tiết kiệm khả thi.'
+            },
+            {
+                tag: 'Rèn luyện kỹ năng giao tiếp',
+                title: 'Cuộc trò chuyện nghề nghiệp 10 phút',
+                desc: 'Hỏi người thân hoặc thầy cô về một khó khăn thú vị nhất trong công việc của họ và cách họ vượt qua, sau đó ghi lại 1 điều khiến bạn bất ngờ.'
+            },
+            {
+                tag: 'Tư duy hệ thống & Công nghệ',
+                title: 'Tập đặt câu hỏi gợi mở cho AI',
+                desc: 'Thay vì nhờ AI giải hộ một bài tập, hãy thử yêu cầu: "Hãy đặt cho mình 3 câu hỏi gợi ý để mình tự tìm ra hướng giải bài này".'
+            },
+            {
+                tag: 'Khám phá bản thân',
+                title: 'Nhật ký 3 khoảnh khắc tự hào trong tuần',
+                desc: 'Viết ra 3 việc nhỏ tuần này bạn đã kiên trì hoàn thành (dù không ai chấm điểm) và gọi tên năng lực bạn đã dùng trong mỗi việc đó.'
+            }
+        ];
+
+        // 2. TRẠNG THÁI ỨNG DỤNG & LƯU TRỮ LOCALSTORAGE
+        const STORAGE_KEY = 'hdtn_ai_grade9_state_v2';
+
+        const defaultState = {
+            activeTab: 'home',
+            seg1: {
+                scenario: '',
+                interests: [],
+                interestsCustom: '',
+                abilities: [],
+                abilitiesEvidence: '',
+                workMode: '',
+                thinkingStyle: '',
+                values: [],
+                valuesReason: '',
+                growthNeeds: [],
+                growthCustom: '',
+                aiSummaryHtml: '',
+                reflectionNote: '',
+                completed: false
+            },
+            seg2: {
+                selectedDomain: 'Tất cả',
+                activeScenarioId: null,
+                currentStep: 1,
+                selectedSubjects: [],
+                interestRating: 'Rất hứng thú',
+                curiosityNote: '',
+                exploredList: []
+            },
+            seg3: {
+                selectedCategory: 'Tất cả',
+                activeCareerId: null,
+                bookmarkedCareers: [],
+                completedSims: {}
+            },
+            seg4: {
+                selectedSubject: 'Toán học',
+                focusSubjects: '',
+                highschoolPlan: '',
+                goalThcs: '',
+                goalThpt: '',
+                microTasks: []
+            },
+            journal: {
+                selectedMood: 'inspired',
+                entries: [],
+                challengeIndex: 0
+            },
+            profile: {
+                studentName: '',
+                studentClass: '',
+                studentMotto: '',
+                part1: '',
+                part2: '',
+                part3: '',
+                part4: '',
+                part5: ''
+            }
+        };
+
+        let state = loadState();
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return JSON.parse(JSON.stringify(defaultState));
+                const parsed = JSON.parse(raw);
+                return {
+                    ...JSON.parse(JSON.stringify(defaultState)),
+                    ...parsed,
+                    seg1: { ...defaultState.seg1, ...(parsed.seg1 || {}) },
+                    seg2: { ...defaultState.seg2, ...(parsed.seg2 || {}) },
+                    seg3: { ...defaultState.seg3, ...(parsed.seg3 || {}) },
+                    seg4: { ...defaultState.seg4, ...(parsed.seg4 || {}) },
+                    journal: { ...defaultState.journal, ...(parsed.journal || {}) },
+                    profile: { ...defaultState.profile, ...(parsed.profile || {}) }
+                };
+            } catch (e) {
+                return JSON.parse(JSON.stringify(defaultState));
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                updateHomeDashboard();
+            } catch (e) {
+                console.error('Lỗi lưu localStorage:', e);
+            }
+        }
+
+        // 3. TIỆN ÍCH THÔNG BÁO TOAST & MODAL XÁC NHẬN
+        function showToast(message, type = 'jade') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = type === 'coral'
+                ? 'bg-coral-600 text-white border-coral-400'
+                : 'bg-jade-700 text-white border-jade-500';
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-lg border text-xs sm:text-sm font-medium flex items-center gap-2.5 tab-transition ${colors}`;
+            toast.innerHTML = `<i class="fa-solid fa-circle-check"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(6px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 260);
+            }, 2800);
+        }
+
+        function askResetData() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('confirm-cancel').onclick = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+            document.getElementById('confirm-ok').onclick = () => {
+                localStorage.removeItem(STORAGE_KEY);
+                state = JSON.parse(JSON.stringify(defaultState));
+                saveState();
+                renderAll();
+                switchTab('home');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                showToast('Đã làm mới toàn bộ dữ liệu hành trình!');
+            };
+        }
+
+        // 4. ĐIỀU HƯỚNG TAB
+        function switchTab(tabId) {
+            const n = /^seg[1-4]$/.test(tabId) ? Number(tabId.slice(3)) : tabId === 'profile' ? 5 : 0;
+            for(let i=1;i<n;i++) if(!stageDone(i)){showToast('Cần hoàn thành phân đoạn '+i+' trước khi tiếp tục.','coral'); return;}
+
+            state.activeTab = tabId;
+            saveState();
+
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            const activeSection = document.getElementById(`tab-${tabId}`);
+            if (activeSection) activeSection.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isTarget = btn.getAttribute('data-tab') === tabId;
+                if (isTarget) {
+                    btn.className = 'nav-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-jade-600 text-white shadow-2xs';
+                } else {
+                    btn.className = 'nav-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 text-slate-600 hover:bg-cream-100';
+                }
+            });
+
+            if (tabId === 'profile') syncProfileInputs();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 5. CẬP NHẬT TRANG TỔNG QUAN
+        function updateHomeDashboard() {
+            const s1Done = stageDone(1);
+            const s2Done = stageDone(2);
+            const s3Done = stageDone(3);
+            const s4Done = stageDone(4);
+
+            const doneCount = [s1Done, s2Done, s3Done, s4Done].filter(Boolean).length;
+            document.getElementById('home-progress-badge').textContent = `Đã khám phá: ${doneCount}/4 chặng`;
+
+            setBadgeStatus('status-seg1', s1Done, 'Đã hoàn thành');
+            setBadgeStatus('status-seg2', s2Done, `${state.seg2.exploredList.length} tình huống`);
+            setBadgeStatus('status-seg3', s3Done, `${Object.keys(state.seg3.completedSims).length} trải nghiệm`);
+            setBadgeStatus('status-seg4', s4Done, 'Đã lập mục tiêu');
+
+            document.getElementById('home-journal-count').textContent = `${state.journal.entries.length} bài viết`;
+        }
+
+        function setBadgeStatus(id, active, text) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (active) {
+                el.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-jade-100 text-jade-800 border border-jade-200';
+                el.innerHTML = `<i class="fa-solid fa-check mr-1"></i>${text}`;
+            } else {
+                el.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-white text-slate-500 border border-cream-200';
+                el.textContent = 'Sẵn sàng';
+            }
+        }
+
+        // 6. LOGIC PHÂN ĐOẠN 1: HIỂU BẢN THÂN
+        function renderSeg1() {
+            // Tình huống khởi động
+            const scenContainer = document.getElementById('seg1-scenario-choices');
+            scenContainer.innerHTML = SEG1_CONFIG.scenarios.map(sc => {
+                const selected = state.seg1.scenario === sc.title;
+                return `
+                    <button type="button" onclick="selectSeg1Scenario('${sc.title}')"
+                        class="text-left p-3.5 rounded-2xl border transition ${selected ? 'bg-jade-600 text-white border-jade-600 shadow-xs' : 'bg-white hover:bg-jade-50 text-slate-700 border-cream-200'}">
+                        <div class="flex items-center gap-2 font-bold text-xs sm:text-sm mb-1">
+                            <i class="fa-solid ${sc.icon} ${selected ? 'text-jade-100' : 'text-jade-600'}"></i>
+                            <span>${sc.title}</span>
+                        </div>
+                        <p class="text-[11px] leading-snug ${selected ? 'text-jade-50' : 'text-slate-500'}">${sc.desc}</p>
+                    </button>
+                `;
+            }).join('');
+
+            renderMultiTags('seg1-interests-tags', SEG1_CONFIG.interests, state.seg1.interests, 'interests');
+            renderMultiTags('seg1-abilities-tags', SEG1_CONFIG.abilities, state.seg1.abilities, 'abilities');
+            renderMultiTags('seg1-values-tags', SEG1_CONFIG.values, state.seg1.values, 'values');
+            renderMultiTags('seg1-growth-tags', SEG1_CONFIG.growthNeeds, state.seg1.growthNeeds, 'growthNeeds');
+
+            renderSinglePills('seg1-workmode-options', SEG1_CONFIG.workModes, state.seg1.workMode, 'workMode');
+            renderSinglePills('seg1-thinking-options', SEG1_CONFIG.thinkingStyles, state.seg1.thinkingStyle, 'thinkingStyle');
+
+            document.getElementById('seg1-interests-custom').value = state.seg1.interestsCustom || '';
+            document.getElementById('seg1-abilities-evidence').value = state.seg1.abilitiesEvidence || '';
+            document.getElementById('seg1-values-reason').value = state.seg1.valuesReason || '';
+            document.getElementById('seg1-growth-custom').value = state.seg1.growthCustom || '';
+            document.getElementById('seg1-reflection-note').value = state.seg1.reflectionNote || '';
+
+            if (state.seg1.aiSummaryHtml) {
+                document.getElementById('seg1-ai-result').classList.remove('hidden');
+                document.getElementById('seg1-ai-content').innerHTML = state.seg1.aiSummaryHtml;
+            } else {
+                document.getElementById('seg1-ai-result').classList.add('hidden');
+            }
+        }
+
+        function renderMultiTags(containerId, items, selectedArr, stateKey) {
+            const el = document.getElementById(containerId);
+            el.innerHTML = items.map(item => {
+                const isSel = selectedArr.includes(item);
+                return `
+                    <button type="button" onclick="toggleSeg1Tag('${stateKey}', '${item.replace(/'/g, "\\'")}')"
+                        class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border transition ${isSel ? 'bg-jade-600 text-white border-jade-600 shadow-2xs' : 'bg-white text-slate-700 border-cream-200 hover:border-jade-400'}">
+                        ${isSel ? '<i class="fa-solid fa-check mr-1.5 text-[11px]"></i>' : ''}${item}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderSinglePills(containerId, items, currentVal, stateKey) {
+            const el = document.getElementById(containerId);
+            el.innerHTML = items.map(item => {
+                const isSel = currentVal === item;
+                return `
+                    <button type="button" onclick="setSeg1Single('${stateKey}', '${item.replace(/'/g, "\\'")}')"
+                        class="px-3.5 py-2 rounded-xl text-xs font-medium border text-left transition ${isSel ? 'bg-coral-500 text-white border-coral-500' : 'bg-white text-slate-700 border-cream-200 hover:border-coral-300'}">
+                        ${item}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectSeg1Scenario(title) {
+            state.seg1.scenario = title;
+            saveState();
+            renderSeg1();
+        }
+
+        function toggleSeg1Tag(key, value) {
+            const arr = state.seg1[key];
+            const idx = arr.indexOf(value);
+            if (idx > -1) arr.splice(idx, 1);
+            else arr.push(value);
+            saveState();
+            renderSeg1();
+        }
+
+        function setSeg1Single(key, value) {
+            state.seg1[key] = value;
+            saveState();
+            renderSeg1();
+        }
+
+        function saveSeg1Draft() {
+            state.seg1.interestsCustom = document.getElementById('seg1-interests-custom').value;
+            state.seg1.abilitiesEvidence = document.getElementById('seg1-abilities-evidence').value;
+            state.seg1.valuesReason = document.getElementById('seg1-values-reason').value;
+            state.seg1.growthCustom = document.getElementById('seg1-growth-custom').value;
+            saveState();
+        }
+
+        function generateSeg1AI() {
+            saveSeg1Draft();
+            if(!seg1Ready()) return showToast("Hãy hoàn thành đủ 5 nội dung, tình huống và minh chứng cụ thể.","coral");
+            const s = state.seg1;
+            const allInterests = [...s.interests, ...(s.interestsCustom ? [s.interestsCustom] : [])];
+            const allGrowth = [...s.growthNeeds, ...(s.growthCustom ? [s.growthCustom] : [])];
+
+            if (allInterests.length === 0 && s.abilities.length === 0 && !s.scenario) {
+                showToast('Bạn hãy chọn ít nhất một sở thích hoặc tình huống khởi động trước nhé!', 'coral');
+                return;
+            }
+
+            const interestText = allInterests.length ? allInterests.join(', ') : 'đang mở rộng tìm hiểu nhiều lĩnh vực mới';
+            const abilityText = s.abilities.length ? s.abilities.join(', ') : 'đang khám phá thế mạnh tiềm ẩn';
+            const valueText = s.values.length ? s.values.join(', ') : 'sự chân thành và học hỏi';
+
+            // Gợi mở lĩnh vực khám phá tiếp theo dựa trên lựa chọn
+            let suggestedFields = [];
+            if (allInterests.some(i => i.includes('Công nghệ') || i.includes('tự nhiên'))) {
+                suggestedFields.push('Khoa học & Công nghệ ứng dụng', 'Môi trường & Năng lượng xanh');
+            }
+            if (allInterests.some(i => i.includes('Vẽ') || i.includes('Viết') || i.includes('Âm nhạc'))) {
+                suggestedFields.push('Thiết kế Sáng tạo & Truyền thông số', 'Văn hóa & Nghệ thuật');
+            }
+            if (allInterests.some(i => i.includes('thiện nguyện') || i.includes('Kinh doanh') || i.includes('lịch sử'))) {
+                suggestedFields.push('Kinh tế Địa phương & Du lịch bền vững', 'Giáo dục & Phát triển cộng đồng');
+            }
+            if (suggestedFields.length === 0) {
+                suggestedFields = ['Trải nghiệm STEM liên môn', 'Khám phá nghề nghiệp thực tế tại Phân đoạn 3'];
+            }
+
+            const html = `
+                <div class="p-4 rounded-2xl bg-white border border-jade-100">
+                    <p class="font-semibold text-jade-800 mb-1"><i class="fa-solid fa-sparkles mr-1.5"></i>Điểm sáng nổi bật của bạn:</p>
+                    <p>Bạn thể hiện sự hứng thú rõ nét với <strong>${interestText}</strong>, đồng thời nhận diện được những khả năng đáng quý như <strong>${abilityText}</strong>${s.abilitiesEvidence ? ` (được minh chứng qua trải nghiệm thực tế: <em>"${s.abilitiesEvidence}"</em>)` : ''}. ${s.scenario ? `Qua lựa chọn vai trò <strong>"${s.scenario}"</strong>, có thể thấy bạn biết cách tạo ra giá trị riêng khi tham gia hoạt động tập thể.` : ''}</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-white border border-jade-100">
+                    <p class="font-semibold text-jade-800 mb-1"><i class="fa-solid fa-compass mr-1.5"></i>Phong cách & Giá trị cốt lõi:</p>
+                    <p>Bạn coi trọng <strong>${valueText}</strong>${s.workMode ? `, có xu hướng <strong>${s.workMode.toLowerCase()}</strong>` : ''}${s.thinkingStyle ? ` và tiếp cận vấn đề theo hướng <strong>${s.thinkingStyle.toLowerCase()}</strong>` : ''}. Đây là nền tảng rất tự nhiên để bạn phát triển kỹ năng ${allGrowth.length ? allGrowth.join(', ') : 'tự học và hợp tác'}.</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-amberwarm-50/80 border border-amberwarm-100">
+                    <p class="font-semibold text-amberwarm-500 mb-1"><i class="fa-solid fa-question-circle mr-1.5"></i>Câu hỏi gợi mở dành riêng cho bạn:</p>
+                    <ul class="list-disc pl-5 space-y-1 text-slate-700">
+                        <li>Trong những hoạt động bạn vừa chọn, khoảnh khắc nào khiến bạn cảm thấy tự tin và tràn đầy năng lượng nhất?</li>
+                        <li>Nếu thử kết hợp sở thích <strong>${allInterests[0] || 'khám phá'}</strong> với kỹ năng bạn đang muốn rèn luyện, bạn có thể thử làm một dự án nhỏ nào trong tháng này?</li>
+                    </ul>
+                    <p class="mt-2 text-xs text-jade-700 font-medium">Lĩnh vực gợi mở để khám phá tiếp: ${suggestedFields.join(' • ')}</p>
+                </div>
+            `;
+
+            state.seg1.aiSummaryHtml = html;
+            state.seg1.completed = true;
+
+            // Đồng bộ tự động sang Phần 1 của Hồ sơ cá nhân
+            state.profile.part1 = `• Sở thích nổi bật: ${interestText}.\n• Năng lực tự nhận thấy: ${abilityText}${s.abilitiesEvidence ? ` (Minh chứng: ${s.abilitiesEvidence})` : ''}.\n• Phong cách & Giá trị: ${s.workMode || 'Linh hoạt'} | Coi trọng: ${valueText}.\n• Mong muốn phát triển: ${allGrowth.join(', ') || 'Tiếp tục khám phá'}.`;
+
+            saveState();
+            renderSeg1();
+            showToast('Đã tổng hợp Hồ sơ nhận diện bản thân ban đầu!');
+        }
+
+        function saveSeg1Reflection() {
+            state.seg1.reflectionNote = document.getElementById('seg1-reflection-note').value;
+            saveState();
+        }
+
+        // 7. LOGIC PHÂN ĐOẠN 2: HIỂU THẾ GIỚI (QUY TRÌNH 5 BƯỚC)
+        function renderSeg2() {
+            const domains = ['Tất cả', 'Tự nhiên & Môi trường', 'Khoa học & Công nghệ', 'Kinh tế & Xã hội', 'Văn hóa & Con người'];
+            document.getElementById('seg2-domain-filters').innerHTML = domains.map(dom => {
+                const active = state.seg2.selectedDomain === dom;
+                return `
+                    <button onclick="filterSeg2Domain('${dom}')"
+                        class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition ${active ? 'bg-jade-600 text-white border-jade-600' : 'bg-cream-50 text-slate-700 border-cream-200 hover:bg-jade-50'}">
+                        ${dom}
+                    </button>
+                `;
+            }).join('');
+
+            const filtered = state.seg2.selectedDomain === 'Tất cả'
+                ? SEG2_SCENARIOS
+                : SEG2_SCENARIOS.filter(s => s.domain === state.seg2.selectedDomain);
+
+            document.getElementById('seg2-scenarios-grid').innerHTML = filtered.map(sc => {
+                const isExplored = state.seg2.exploredList.some(e => e.id === sc.id);
+                return `
+                    <div class="p-5 rounded-2xl bg-cream-50/70 hover:bg-white border border-cream-200 hover:border-jade-300 transition flex flex-col justify-between shadow-2xs">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-2.5">
+                                <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-jade-50 text-jade-700 border border-jade-100">
+                                    <i class="fa-solid ${sc.icon} mr-1"></i>${sc.domain}
+                                </span>
+                                ${isExplored ? '<span class="text-[11px] font-semibold text-jade-600"><i class="fa-solid fa-circle-check mr-1"></i>Đã khám phá</span>' : ''}
+                            </div>
+                            <h3 class="font-display font-bold text-base text-slate-800 mb-1.5">${sc.title}</h3>
+                            <p class="text-xs text-slate-600 leading-relaxed mb-4">${sc.summary}</p>
+                        </div>
+                        <button onclick="openSeg2Scenario('${sc.id}')" class="w-full py-2.5 rounded-xl bg-white hover:bg-jade-600 text-jade-700 hover:text-white border border-jade-200 font-semibold text-xs sm:text-sm transition">
+                            Khám phá quy trình 5 bước →
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            // Workspace 5 bước
+            const workspace = document.getElementById('seg2-workspace');
+            if (state.seg2.activeScenarioId) {
+                const sc = SEG2_SCENARIOS.find(s => s.id === state.seg2.activeScenarioId);
+                if (sc) {
+                    workspace.classList.remove('hidden');
+                    document.getElementById('seg2-active-domain').textContent = sc.domain;
+                    document.getElementById('seg2-active-title').textContent = sc.title;
+                    renderSeg2Steps(sc);
+                }
+            } else {
+                workspace.classList.add('hidden');
+            }
+
+            // Danh sách đã lưu
+            document.getElementById('seg2-saved-count').textContent = state.seg2.exploredList.length;
+            const savedContainer = document.getElementById('seg2-saved-list');
+            if (state.seg2.exploredList.length === 0) {
+                savedContainer.innerHTML = `<p class="text-slate-500 text-xs italic">Chưa có tình huống nào được lưu. Hãy chọn một tình huống phía trên để bắt đầu quy trình 5 bước nhé!</p>`;
+            } else {
+                savedContainer.innerHTML = state.seg2.exploredList.map(item => `
+                    <div class="p-4 rounded-2xl bg-jade-50/50 border border-jade-100">
+                        <div class="flex items-center justify-between text-xs font-bold text-jade-800 mb-1">
+                            <span>${item.domain}</span>
+                            <span class="px-2 py-0.5 rounded-full bg-white text-jade-700 border border-jade-200">${item.interest}</span>
+                        </div>
+                        <p class="font-semibold text-slate-800 text-xs sm:text-sm mb-1">${item.title}</p>
+                        <p class="text-xs text-slate-600">Môn học vận dụng: <strong>${item.subjects.join(', ')}</strong></p>
+                        ${item.note ? `<p class="text-xs text-slate-500 mt-1 italic">"${item.note}"</p>` : ''}
+                    </div>
+                `).join('');
+            }
+        }
+
+        function filterSeg2Domain(dom) {
+            state.seg2.selectedDomain = dom;
+            saveState();
+            renderSeg2();
+        }
+
+        function openSeg2Scenario(id) {
+            state.seg2.activeScenarioId = id;
+            state.seg2.currentStep = 1;
+            state.seg2.answers = {};
+            const existing = state.seg2.exploredList.find(e => e.id === id);
+            state.seg2.selectedSubjects = existing ? [...existing.subjects] : [];
+            state.seg2.interestRating = existing ? existing.interest : 'Rất hứng thú';
+            state.seg2.curiosityNote = existing ? existing.note : '';
+            saveState();
+            renderSeg2();
+            document.getElementById('seg2-workspace').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function closeSeg2Workspace() {
+            state.seg2.activeScenarioId = null;
+            saveState();
+            renderSeg2();
+        }
+
+        function renderSeg2Steps(sc) {
+            const stepLabels = ['1. Tiếp cận', '2. Khám phá', '3. Vận dụng môn', '4. Mở rộng góc nhìn', '5. Phản ánh'];
+            const cur = state.seg2.currentStep;
+
+            document.getElementById('seg2-steps-bar').innerHTML = stepLabels.map((lbl, idx) => {
+                const stepNum = idx + 1;
+                const active = stepNum === cur;
+                const passed = stepNum < cur;
+                return `
+                    <button onclick="setSeg2Step(${stepNum})"
+                        class="py-2 px-1.5 rounded-xl text-[11px] sm:text-xs font-semibold text-center border transition ${active ? 'bg-jade-600 text-white border-jade-600' : passed ? 'bg-jade-100 text-jade-800 border-jade-200' : 'bg-white text-slate-500 border-cream-200'}">
+                        ${lbl}
+                    </button>
+                `;
+            }).join('');
+
+            const contentEl = document.getElementById('seg2-step-content');
+            if (cur === 1) {
+                contentEl.innerHTML = `
+                    <span class="text-xs font-bold text-jade-600 uppercase">Bước 1: Tiếp cận vấn đề thực tiễn</span>
+                    <h4 class="font-display font-bold text-lg text-slate-800 mt-1 mb-3">${sc.title}</h4>
+                    <div class="mb-4">${sc.visualSvg}</div>
+                    <p class="text-sm text-slate-700 leading-relaxed">${sc.summary}</p>
+                    <p class="text-xs text-slate-500 mt-3 italic">Hãy quan sát bối cảnh xung quanh nơi bạn sinh sống xem vấn đề này đang diễn ra như thế nào nhé.</p>
+                `;
+            } else if (cur === 2) {
+                contentEl.innerHTML = `
+                    <span class="text-xs font-bold text-jade-600 uppercase">Bước 2: Khám phá nguyên nhân & biểu hiện</span>
+                    <h4 class="font-display font-bold text-lg text-slate-800 mt-1 mb-3">Nhận diện các khía cạnh liên quan</h4>
+                    <div class="p-4 rounded-2xl bg-cream-50 border border-cream-200 text-sm text-slate-700 leading-relaxed">
+                        ${sc.causesAndSigns}
+                    </div>
+                `;
+            } else if (cur === 3) {
+                contentEl.innerHTML = `
+                    <span class="text-xs font-bold text-jade-600 uppercase">Bước 3: Vận dụng kiến thức học đường</span>
+                    <h4 class="font-display font-bold text-lg text-slate-800 mt-1 mb-2">Bạn có thể dùng kiến thức môn học nào để giải thích vấn đề này?</h4>
+                    <p class="text-xs text-slate-500 mb-4">Chọn một hoặc nhiều môn học bạn thấy có sự kết nối:</p>
+                    <div class="flex flex-wrap gap-2.5">
+                        ${sc.subjects.map(sub => {
+                            const isSel = state.seg2.selectedSubjects.includes(sub);
+                            return `
+                                <button type="button" onclick="toggleSeg2Subject('${sub}')"
+                                    class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition ${isSel ? 'bg-jade-600 text-white border-jade-600' : 'bg-cream-50 text-slate-700 border-cream-200 hover:border-jade-400'}">
+                                    ${isSel ? '<i class="fa-solid fa-check mr-1.5"></i>' : ''}${sub}
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+            } else if (cur === 4) {
+                contentEl.innerHTML = `
+                    <span class="text-xs font-bold text-jade-600 uppercase">Bước 4: Mở rộng góc nhìn liên môn cùng AI</span>
+                    <h4 class="font-display font-bold text-lg text-slate-800 mt-1 mb-3">Khi nhiều môn học cùng chung tay giải quyết vấn đề</h4>
+                    <div class="p-4 rounded-2xl bg-jade-50 border border-jade-200 text-sm text-slate-700 leading-relaxed space-y-2">
+                        <p><i class="fa-solid fa-robot text-jade-600 mr-1.5"></i><strong>Góc nhìn giải thích cho học sinh lớp 9:</strong></p>
+                        <p>${sc.interdisciplinaryAI}</p>
+                    </div>
+                `;
+            } else if (cur === 5) {
+                contentEl.innerHTML = `
+                    <span class="text-xs font-bold text-jade-600 uppercase">Bước 5: Tự phản ánh & Lưu vào Hồ sơ</span>
+                    <h4 class="font-display font-bold text-lg text-slate-800 mt-1 mb-3">Cảm nhận của bạn sau khi khám phá tình huống này</h4>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Mức độ hứng thú của bạn với lĩnh vực ${sc.domain}:</label>
+                            <select id="seg2-interest-select" onchange="state.seg2.interestRating = this.value; saveState();" class="w-full px-4 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm">
+                                <option value="Rất hứng thú" ${state.seg2.interestRating === 'Rất hứng thú' ? 'selected' : ''}>Rất hứng thú — muốn tìm hiểu sâu hơn</option>
+                                <option value="Khá quan tâm" ${state.seg2.interestRating === 'Khá quan tâm' ? 'selected' : ''}>Khá quan tâm — thấy kiến thức gần gũi hơn</option>
+                                <option value="Muốn mở rộng thêm góc nhìn" ${state.seg2.interestRating === 'Muốn mở rộng thêm góc nhìn' ? 'selected' : ''}>Muốn mở rộng thêm góc nhìn ở lĩnh vực khác</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Điều bạn muốn tìm hiểu sâu hơn hoặc ý tưởng nhỏ cho địa phương:</label>
+                            <textarea id="seg2-note-input" rows="2" oninput="state.seg2.curiosityNote = this.value; saveState();" placeholder="Ví dụ: Mình muốn thử làm một poster hướng dẫn phân loại rác cho lớp..." class="w-full px-4 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm">${state.seg2.curiosityNote || ''}</textarea>
+                        </div>
+                    </div>
+                `;
+            }
+
+            const prompts = {1:'Vấn đề chính là gì? Ai chịu ảnh hưởng và bạn quan sát được dấu hiệu nào?',2:'Phân biệt nguyên nhân trực tiếp và nguyên nhân sâu xa. Bạn cần thêm bằng chứng nào?',3:'Với từng môn đã chọn, hãy nêu kiến thức cụ thể, giải thích vì sao phù hợp và cách áp dụng vào tình huống.',4:'Đề xuất giải pháp kết hợp ít nhất hai môn học; nêu một hạn chế và cách kiểm chứng.'};
+            if(prompts[cur]) { const label=document.createElement('label'); label.className='block mt-5 text-sm font-semibold'; label.textContent=prompts[cur]+' (bắt buộc)'; const input=document.createElement('textarea'); input.className='w-full mt-2 p-3 rounded-xl border border-jade-200'; input.rows=4; input.value=(state.seg2.answers||{})[cur]||''; input.oninput=()=>{(state.seg2.answers ||= {})[cur]=input.value;saveState();}; label.append(input);contentEl.append(label); }
+            const prevBtn = document.getElementById('seg2-prev-step');
+            const nextBtn = document.getElementById('seg2-next-step');
+            prevBtn.style.visibility = cur === 1 ? 'hidden' : 'visible';
+            if (cur === 5) {
+                nextBtn.innerHTML = '<i class="fa-solid fa-bookmark mr-1.5"></i> Lưu kết quả khám phá';
+                nextBtn.onclick = () => saveSeg2Completed(sc);
+            } else {
+                nextBtn.innerHTML = 'Bước tiếp theo →';
+                nextBtn.onclick = () => changeSeg2Step(1);
+            }
+        }
+
+        function setSeg2Step(step) {
+            if(step>state.seg2.currentStep){for(let i=1;i<step;i++) if(!stepReady(i)) return showToast('Hãy hoàn thành nội dung bước '+i+' trước.','coral');}
+
+            state.seg2.currentStep = step;
+            saveState();
+            renderSeg2();
+        }
+
+        function changeSeg2Step(delta) {
+            const next = Math.min(5, Math.max(1, state.seg2.currentStep + delta));
+            setSeg2Step(next);
+        }
+
+        function toggleSeg2Subject(sub) {
+            const idx = state.seg2.selectedSubjects.indexOf(sub);
+            if (idx > -1) state.seg2.selectedSubjects.splice(idx, 1);
+            else state.seg2.selectedSubjects.push(sub);
+            saveState();
+            renderSeg2();
+        }
+
+        function saveSeg2Completed(sc) {
+            for(let i=1;i<=5;i++) if(!stepReady(i)) return showToast('Chưa hoàn thành bước '+i,'coral');
+
+            const entry = {
+                answers: {...state.seg2.answers},
+                id: sc.id,
+                domain: sc.domain,
+                title: sc.title,
+                subjects: state.seg2.selectedSubjects.length ? state.seg2.selectedSubjects : [sc.subjects[0]],
+                interest: state.seg2.interestRating,
+                note: state.seg2.curiosityNote
+            };
+            const idx = state.seg2.exploredList.findIndex(e => e.id === sc.id);
+            if (idx > -1) state.seg2.exploredList[idx] = entry;
+            else state.seg2.exploredList.push(entry);
+
+            state.profile.part2 = state.seg2.exploredList.map(item =>
+                `• [${item.domain}] ${item.title} (${item.interest}) — Kết nối môn: ${item.subjects.join(', ')}${item.note ? ` | Ghi chú: ${item.note}` : ''}`
+            ).join('\n');
+
+            state.seg2.activeScenarioId = null;
+            saveState();
+            renderSeg2();
+            showToast('Đã lưu khám phá thực tiễn vào Hồ sơ cá nhân!');
+        }
+
+        // 8. LOGIC PHÂN ĐOẠN 3: HIỂU NGHỀ
+        function renderSeg3() {
+            const cats = ['Tất cả', 'Công nghệ & Kỹ thuật', 'Nghệ thuật & Truyền thông', 'Khoa học & Môi trường', 'Xã hội & Giáo dục', 'Kinh tế & Dịch vụ'];
+            document.getElementById('seg3-category-filters').innerHTML = cats.map(cat => {
+                const active = state.seg3.selectedCategory === cat;
+                return `
+                    <button onclick="filterSeg3Cat('${cat}')"
+                        class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition ${active ? 'bg-jade-600 text-white border-jade-600' : 'bg-cream-50 text-slate-700 border-cream-200 hover:bg-jade-50'}">
+                        ${cat}
+                    </button>
+                `;
+            }).join('');
+
+            const list = state.seg3.selectedCategory === 'Tất cả'
+                ? SEG3_CAREERS
+                : SEG3_CAREERS.filter(c => c.category === state.seg3.selectedCategory);
+
+            document.getElementById('seg3-careers-grid').innerHTML = list.map(car => {
+                const isBookmarked = state.seg3.bookmarkedCareers.includes(car.title);
+                const isSimulated = Boolean(state.seg3.completedSims[car.id]);
+                return `
+                    <div class="p-5 rounded-2xl bg-cream-50/70 hover:bg-white border border-cream-200 hover:border-jade-300 transition flex flex-col justify-between shadow-2xs">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <span class="w-10 h-10 rounded-xl bg-jade-100 text-jade-700 flex items-center justify-center text-base">
+                                    <i class="fa-solid ${car.icon}"></i>
+                                </span>
+                                <div class="flex items-center gap-1.5">
+                                    ${isSimulated ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-coral-100 text-coral-600">Đã trải nghiệm</span>' : ''}
+                                    ${isBookmarked ? '<i class="fa-solid fa-heart text-coral-500"></i>' : ''}
+                                </div>
+                            </div>
+                            <span class="text-[11px] font-bold text-jade-700 uppercase">${car.category}</span>
+                            <h3 class="font-display font-bold text-base text-slate-800 mt-0.5 mb-1.5">${car.title}</h3>
+                            <p class="text-xs text-slate-600 leading-relaxed mb-4">${car.summary}</p>
+                        </div>
+                        <button onclick="openCareerDetail('${car.id}')" class="w-full py-2.5 rounded-xl bg-white hover:bg-jade-600 text-jade-700 hover:text-white border border-jade-200 font-semibold text-xs sm:text-sm transition">
+                            Xem hồ sơ & Trải nghiệm 1 ngày →
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            const detailBox = document.getElementById('seg3-career-detail');
+            if (state.seg3.activeCareerId) {
+                const car = SEG3_CAREERS.find(c => c.id === state.seg3.activeCareerId);
+                if (car) {
+                    detailBox.classList.remove('hidden');
+                    renderCareerDetailContent(car);
+                }
+            } else {
+                detailBox.classList.add('hidden');
+            }
+        }
+
+        function filterSeg3Cat(cat) {
+            state.seg3.selectedCategory = cat;
+            saveState();
+            renderSeg3();
+        }
+
+        function openCareerDetail(id) {
+            state.seg3.activeCareerId = id;
+            saveState();
+            renderSeg3();
+            document.getElementById('seg3-career-detail').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function closeCareerDetail() {
+            state.seg3.activeCareerId = null;
+            saveState();
+            renderSeg3();
+        }
+
+        function renderCareerDetailContent(car) {
+            document.getElementById('career-detail-cat').textContent = car.category;
+            document.getElementById('career-detail-title').textContent = car.title;
+
+            const isSaved = state.seg3.bookmarkedCareers.includes(car.title);
+            const bmBtn = document.getElementById('career-bookmark-btn');
+            bmBtn.className = `px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition flex items-center gap-1.5 ${isSaved ? 'bg-coral-500 text-white border-coral-500' : 'bg-white text-coral-600 border-coral-200 hover:bg-coral-50'}`;
+            bmBtn.innerHTML = isSaved
+                ? '<i class="fa-solid fa-heart"></i> <span>Đã lưu vào nghề quan tâm</span>'
+                : '<i class="fa-regular fa-heart"></i> <span>Quan tâm nghề này</span>';
+
+            const pillars = [
+                { label: '1. Tính chất & Nhiệm vụ công việc', text: car.sixPillars.nature, icon: 'fa-list-check' },
+                { label: '2. Kiến thức chuyên môn & Môn học liên quan', text: car.sixPillars.subjects, icon: 'fa-book' },
+                { label: '3. Năng lực & Kỹ năng cần thiết', text: car.sixPillars.skills, icon: 'fa-screwdriver-wrench' },
+                { label: '4. Môi trường & Điều kiện làm việc', text: car.sixPillars.environment, icon: 'fa-building' },
+                { label: '5. Những thách thức thường gặp', text: car.sixPillars.challenges, icon: 'fa-mountain' },
+                { label: '6. Con đường học tập & Phát triển', text: car.sixPillars.pathway, icon: 'fa-graduation-cap' }
+            ];
+
+            document.getElementById('career-six-pillars').innerHTML = pillars.map(p => `
+                <div class="p-4 rounded-2xl bg-white border border-cream-200">
+                    <h4 class="font-display font-bold text-xs sm:text-sm text-jade-800 mb-1.5 flex items-center gap-2">
+                        <i class="fa-solid ${p.icon} text-jade-600"></i> ${p.label}
+                    </h4>
+                    <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${p.text}</p>
+                </div>
+            `).join('');
+
+            // Render tình huống mô phỏng
+            const simContainer = document.getElementById('career-sim-tasks');
+            simContainer.innerHTML = car.simTasks.map((task, tIdx) => `
+                <div class="p-4 rounded-2xl bg-cream-50 border border-cream-200">
+                    <p class="font-semibold text-xs sm:text-sm text-slate-800 mb-3">${task.question}</p>
+                    <div class="space-y-2">
+                        ${task.options.map((opt, oIdx) => `
+                            <label class="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-cream-200 hover:border-coral-300 cursor-pointer text-xs sm:text-sm text-slate-700">
+                                <input type="radio" name="sim-${car.id}-q${tIdx}" value="${oIdx}" onchange="showSimOptionHint('${car.id}', ${tIdx}, ${oIdx})" class="mt-1 accent-coral-500" />
+                                <span>${opt}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                    <div id="sim-hint-${car.id}-${tIdx}" class="hidden mt-2.5 text-xs p-2.5 rounded-xl bg-jade-50 text-jade-800 border border-jade-200"></div>
+                </div>
+            `).join('');
+
+            const existingSim = state.seg3.completedSims[car.id];
+            const aiFeedbackBox = document.getElementById('career-ai-feedback');
+            if (existingSim) {
+                document.getElementById('career-interest-level').value = existingSim.interest;
+                document.getElementById('career-challenge-note').value = existingSim.challenge || '';
+                aiFeedbackBox.classList.remove('hidden');
+                aiFeedbackBox.innerHTML = existingSim.aiFeedbackHtml;
+            } else {
+                document.getElementById('career-challenge-note').value = '';
+                aiFeedbackBox.classList.add('hidden');
+            }
+        }
+
+        function showSimOptionHint(carId, taskIdx, optIdx) {
+            ((state.seg3.choices ||= {})[carId] ||= {})[taskIdx]=optIdx; saveState();
+            const car = SEG3_CAREERS.find(c => c.id === carId);
+            const task = car.simTasks[taskIdx];
+            const hintEl = document.getElementById(`sim-hint-${carId}-${taskIdx}`);
+            hintEl.classList.remove('hidden');
+            if (optIdx === task.bestHint) {
+                hintEl.innerHTML = `<i class="fa-solid fa-lightbulb text-jade-600 mr-1"></i> <strong>Góc nhìn nghề nghiệp:</strong> ${task.feedback}`;
+            } else {
+                hintEl.innerHTML = `<i class="fa-solid fa-comment-dots text-coral-500 mr-1"></i> <strong>Thử suy ngẫm thêm:</strong> Nếu đặt mình vào vị trí người trong nghề, cách xử lý này có thể gặp trở ngại gì? Hãy thử cân nhắc phương án tương tác chủ động hơn nhé!`;
+            }
+        }
+
+        function toggleCareerBookmark() {
+            const car = SEG3_CAREERS.find(c => c.id === state.seg3.activeCareerId);
+            if (!car) return;
+            const idx = state.seg3.bookmarkedCareers.indexOf(car.title);
+            if (idx > -1) state.seg3.bookmarkedCareers.splice(idx, 1);
+            else state.seg3.bookmarkedCareers.push(car.title);
+            syncProfilePart3();
+            saveState();
+            renderSeg3();
+        }
+
+        function completeCareerSimulation() {
+            const car = SEG3_CAREERS.find(c => c.id === state.seg3.activeCareerId);
+            if (!car) return;
+            if(car.simTasks.some((_,i)=>state.seg3.choices?.[car.id]?.[i]===undefined)||!meaningful(document.getElementById("career-challenge-note").value)) return showToast("Hãy xử lý đủ hai tình huống và giải thích khó khăn, cách rèn luyện.","coral");
+            const interest = document.getElementById('career-interest-level').value;
+            const challenge = document.getElementById('career-challenge-note').value;
+
+            if (!state.seg3.bookmarkedCareers.includes(car.title) && interest.includes('hứng thú')) {
+                state.seg3.bookmarkedCareers.push(car.title);
+            }
+
+            const feedbackHtml = `
+                <p class="font-bold text-jade-800 mb-1"><i class="fa-solid fa-sparkles mr-1.5"></i>Tổng hợp trải nghiệm nghề "${car.title}":</p>
+                <p class="mb-2">Cảm nhận của bạn: <strong>${interest}</strong>${challenge ? ` | Điều bạn lưu ý rèn luyện: <em>"${challenge}"</em>` : ''}.</p>
+                <p class="mb-1"><strong>Các nhóm nghề có điểm tương đồng để bạn mở rộng tìm hiểu (mang tính tham khảo):</strong></p>
+                <div class="flex flex-wrap gap-1.5 my-2">
+                    ${car.similarCareers.map(sc => `<span class="px-3 py-1 rounded-full bg-white text-jade-800 border border-jade-200 text-xs font-semibold">${sc}</span>`).join('')}
+                </div>
+                <p class="text-xs text-slate-500 italic">Mỗi trải nghiệm giúp bạn hiểu rõ hơn điều mình thích hoặc chưa phù hợp — cả hai đều rất có ích cho việc định hướng.</p>
+            `;
+
+            state.seg3.completedSims[car.id] = {
+                title: car.title,
+                interest,
+                challenge,
+                aiFeedbackHtml: feedbackHtml
+            };
+
+            syncProfilePart3();
+            saveState();
+            renderSeg3();
+            showToast('Đã lưu trải nghiệm nghề nghiệp vào Hồ sơ!');
+        }
+
+        function syncProfilePart3() {
+            const sims = Object.values(state.seg3.completedSims);
+            const lines = [];
+            if (state.seg3.bookmarkedCareers.length) {
+                lines.push(`• Các nghề đang quan tâm: ${state.seg3.bookmarkedCareers.join(', ')}.`);
+            }
+            sims.forEach(s => {
+                lines.push(`• Đã trải nghiệm 1 ngày làm "${s.title}": ${s.interest}${s.challenge ? ` (Lưu ý rèn luyện: ${s.challenge})` : ''}.`);
+            });
+            state.profile.part3 = lines.join('\n');
+        }
+
+        // 9. LOGIC PHÂN ĐOẠN 4: HIỂU GIÁ TRỊ VIỆC HỌC
+        function renderSeg4() {
+            const subjects = Object.keys(SEG4_SUBJECT_MAPS);
+            document.getElementById('seg4-subject-pills').innerHTML = subjects.map(sub => {
+                const active = state.seg4.selectedSubject === sub;
+                return `
+                    <button onclick="selectSeg4Subject('${sub}')"
+                        class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition ${active ? 'bg-jade-600 text-white border-jade-600 shadow-2xs' : 'bg-white text-slate-700 border-cream-200 hover:border-jade-400'}">
+                        ${sub}
+                    </button>
+                `;
+            }).join('');
+
+            const mapData = SEG4_SUBJECT_MAPS[state.seg4.selectedSubject];
+            document.getElementById('seg4-knowledge-map').innerHTML = `
+                <div class="p-4 rounded-2xl bg-white border border-jade-200">
+                    <span class="text-[11px] font-bold uppercase text-jade-600 block mb-1">1. Kiến thức môn học</span>
+                    <h4 class="font-display font-bold text-base text-slate-800 mb-2">${state.seg4.selectedSubject}</h4>
+                    <p class="text-xs text-slate-500">Nền tảng tri thức cốt lõi đang tích lũy ở bậc THCS.</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-white border border-jade-200">
+                    <span class="text-[11px] font-bold uppercase text-jade-600 block mb-1">2. Năng lực hình thành</span>
+                    <ul class="text-xs text-slate-700 space-y-1.5 list-disc pl-4">
+                        ${mapData.competencies.map(c => `<li>${c}</li>`).join('')}
+                    </ul>
+                </div>
+                <div class="p-4 rounded-2xl bg-white border border-jade-200">
+                    <span class="text-[11px] font-bold uppercase text-coral-600 block mb-1">3. Ứng dụng thực tiễn</span>
+                    <ul class="text-xs text-slate-700 space-y-1.5 list-disc pl-4">
+                        ${mapData.applications.map(a => `<li>${a}</li>`).join('')}
+                    </ul>
+                </div>
+                <div class="p-4 rounded-2xl bg-white border border-jade-200">
+                    <span class="text-[11px] font-bold uppercase text-amberwarm-500 block mb-1">4. Mở rộng nhiều nhóm nghề</span>
+                    <div class="flex flex-wrap gap-1.5 mt-1">
+                        ${mapData.careers.map(car => `<span class="px-2.5 py-1 rounded-lg bg-cream-50 text-slate-700 border border-cream-200 text-[11px] font-medium">${car}</span>`).join('')}
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('seg4-focus-subjects').value = state.seg4.focusSubjects || '';
+            document.getElementById('seg4-highschool-plan').value = state.seg4.highschoolPlan || '';
+            document.getElementById('seg4-goal-thcs').value = state.seg4.goalThcs || '';
+            document.getElementById('seg4-goal-thpt').value = state.seg4.goalThpt || '';
+
+            renderSeg4Tasks();
+        }
+
+        function selectSeg4Subject(sub) {
+            state.seg4.selectedSubject = sub;
+            saveState();
+            renderSeg4();
+        }
+
+        function generateSeg4ActionPlan() {
+            const focusSubjects = document.getElementById('seg4-focus-subjects').value.trim();
+            const highschoolPlan = document.getElementById('seg4-highschool-plan').value.trim();
+            const goalThcs = document.getElementById('seg4-goal-thcs').value.trim();
+            const goalThpt = document.getElementById('seg4-goal-thpt').value.trim();
+
+            if (![focusSubjects,highschoolPlan,goalThcs,goalThpt].every(meaningful)) {
+                showToast('Hãy điền đủ bốn nội dung kế hoạch, cụ thể và có ý nghĩa.', 'coral');
+                return;
+            }
+
+            state.seg4.focusSubjects = focusSubjects;
+            state.seg4.highschoolPlan = highschoolPlan;
+            state.seg4.goalThcs = goalThcs;
+            state.seg4.goalThpt = goalThpt;
+
+            state.seg4.microTasks = [
+                { text: `Dành 25 phút mỗi tối hệ thống lại kiến thức trọng tâm nhóm môn: ${focusSubjects || 'các môn nền tảng'}.`, done: false },
+                { text: `Tìm hiểu thông báo tuyển sinh và danh sách tổ hợp môn thực tế của trường THPT dự định đăng ký (${highschoolPlan || 'tại địa phương'}).`, done: false },
+                { text: `Thực hiện 1 sản phẩm hoặc bài tập vận dụng thực tế gắn với mục tiêu "${goalThcs || 'rèn luyện năng lực tự học'}".`, done: false },
+                { text: `Ghi lại cảm nhận tiến bộ của bản thân vào Nhật ký AI vào cuối tuần này.`, done: false }
+            ];
+
+            state.profile.part4 = `• Môn học chú trọng: ${focusSubjects || 'Đang xác định'}.\n• Phương án tổ hợp THPT cân nhắc: ${highschoolPlan || 'Đang đối chiếu với trường THPT địa phương'}.`;
+            state.profile.part5 = `• Mục tiêu cuối cấp THCS: ${goalThcs || 'Củng cố nền tảng & khám phá năng lực'}.\n• Mục tiêu bậc THPT: ${goalThpt || 'Phát triển chuyên sâu lĩnh vực yêu thích'}.`;
+
+            saveState();
+            renderSeg4Tasks();
+            showToast('Đã lập kế hoạch & chia nhỏ thành các bước hành động!');
+        }
+
+        function renderSeg4Tasks() {
+            const wrap = document.getElementById('seg4-micro-tasks');
+            const list = document.getElementById('seg4-tasks-checklist');
+            if (!state.seg4.microTasks || state.seg4.microTasks.length === 0) {
+                wrap.classList.add('hidden');
+                return;
+            }
+            wrap.classList.remove('hidden');
+            list.innerHTML = state.seg4.microTasks.map((t, idx) => `
+                <label class="flex items-start gap-3 p-3 rounded-xl bg-cream-50 hover:bg-jade-50/60 border border-cream-200 cursor-pointer transition">
+                    <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleSeg4Task(${idx})" class="mt-1 w-4 h-4 accent-jade-600 rounded" />
+                    <span class="text-xs sm:text-sm ${t.done ? 'line-through text-slate-400' : 'text-slate-700'}">${t.text}</span>
+                </label>
+            `).join('');
+        }
+
+        function toggleSeg4Task(idx) {
+            state.seg4.microTasks[idx].done = !state.seg4.microTasks[idx].done;
+            saveState();
+            renderSeg4Tasks();
+        }
+
+        // 10. LOGIC PHÂN HỆ 2: NHẬT KÝ AI & KỸ NĂNG
+        function renderJournal() {
+            document.getElementById('journal-mood-picker').innerHTML = JOURNAL_MOODS.map(m => {
+                const active = state.journal.selectedMood === m.id;
+                return `
+                    <button type="button" onclick="selectJournalMood('${m.id}')"
+                        class="px-3.5 py-2 rounded-xl text-xs font-semibold border transition flex items-center gap-2 ${active ? m.color + ' ring-2 ring-offset-1 ring-coral-300' : 'bg-cream-50 text-slate-600 border-cream-200 hover:bg-white'}">
+                        <i class="fa-solid ${m.icon}"></i>
+                        <span>${m.label}</span>
+                    </button>
+                `;
+            }).join('');
+
+            // Gợi ý hoạt động kỹ năng & STEM
+            const ch = SKILL_CHALLENGES[state.journal.challengeIndex % SKILL_CHALLENGES.length];
+            document.getElementById('journal-skill-box').innerHTML = `
+                <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-jade-50 text-jade-700 border border-jade-200">${ch.tag}</span>
+                <h4 class="font-display font-bold text-sm sm:text-base text-slate-800">${ch.title}</h4>
+                <p class="text-xs text-slate-600 leading-relaxed">${ch.desc}</p>
+            `;
+
+            renderJournalChats();
+        }
+
+        function selectJournalMood(id) {
+            state.journal.selectedMood = id;
+            saveState();
+            renderJournal();
+        }
+
+        function refreshSkillChallenge() {
+            state.journal.challengeIndex = (state.journal.challengeIndex + 1) % SKILL_CHALLENGES.length;
+            saveState();
+            renderJournal();
+        }
+
+        function saveJournalEntry() {
+            const text = document.getElementById('journal-entry-text').value.trim();
+            const activity = document.getElementById('journal-activity-tag').value;
+            if (!text) {
+                showToast('Bạn hãy viết đôi dòng suy nghĩ trước khi lưu nhật ký nhé!', 'coral');
+                return;
+            }
+
+            const moodObj = JOURNAL_MOODS.find(m => m.id === state.journal.selectedMood) || JOURNAL_MOODS[0];
+
+            const aiQuestion = journalReply(text, activity, []);
+
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('vi-VN') + ' • ' + now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+
+            state.journal.entries.unshift({
+                id: Date.now(),
+                date: dateStr,
+                moodLabel: moodObj.label,
+                activity,
+                text,
+                aiQuestion, messages: [{role: "assistant", text: aiQuestion}]
+            });
+
+            document.getElementById('journal-entry-text').value = '';
+            saveState();
+            renderJournal();
+            showToast('Đã lưu trang nhật ký & nhận gợi mở từ AI!');
+        }
+
+
+        // Hội thoại cục bộ: không gửi nhật ký ra ngoài thiết bị.
+        const journalTopics = [
+          [/tự tử|tự sát|muốn chết|tự làm hại|không muốn sống/i,'Sự an toàn của bạn quan trọng hơn việc hoàn thành nhật ký. Hãy ở cạnh một người lớn đáng tin cậy và nói với họ ngay về điều đang xảy ra. Nếu có nguy hiểm tức thời, hãy nhờ người lớn gọi 115 hoặc liên hệ Tổng đài bảo vệ trẻ em 111.','Bạn có thể tìm một người lớn ở cạnh mình ngay bây giờ không?'],
+          [/hình học|chứng minh|vẽ hình/i,'Thử tách giả thiết, kết luận và vẽ hình trước khi chọn định lý.','Bạn mắc ở bước đọc đề, tìm định lý hay trình bày chứng minh?'],
+          [/bố mẹ|cha mẹ|ba mẹ|gia đình|phụ huynh/i,'Thử phân biệt mong muốn của bạn với kỳ vọng của gia đình, rồi tìm một điểm chung để trao đổi.','Bạn muốn người thân hiểu điều gì nhất về lựa chọn của mình?'],
+          [/bắt nạt|đe dọa|đánh em|đánh mình/i,'Bạn nên chia sẻ với giáo viên hoặc người lớn đáng tin cậy để được hỗ trợ an toàn; không cần tự đối đầu.','Bạn có người lớn nào có thể giúp mình hôm nay không?'],
+          [/điểm|thi đỗ|thi vào|bài tập|môn toán|công thức|ôn thi/i,'Hãy xác định một dạng bài cụ thể, thử làm lại và ghi nguyên nhân của lỗi thay vì chỉ nhìn điểm số.','Khó khăn chính là hiểu kiến thức, vận dụng hay quản lý thời gian?'],
+          [/bạn bè|bạn thân|nhóm|mâu thuẫn/i,'Thử phân biệt điều bạn quan sát được với điều bạn suy đoán về người khác.','Bạn muốn trao đổi với bạn ấy như thế nào để cả hai được lắng nghe?'],
+          [/nghề|bác sĩ|kỹ sư|giáo viên|lập trình/i,'Hãy đối chiếu nhiệm vụ thực tế của nghề với sở thích và năng lực đã có, thay vì quyết định chỉ từ tên nghề.','Bạn muốn thử nhiệm vụ nhỏ nào để kiểm chứng mức độ phù hợp?'],
+          [/thuyết trình|phát biểu|giao tiếp/i,'Bạn có thể luyện một đoạn nói ngắn, ghi âm rồi tự nhận xét một điểm cần cải thiện.','Bạn muốn luyện cách sắp xếp ý hay sự tự tin khi nói trước người khác?'],
+          [/vui|tự hào|thành công|hào hứng/i,'Hãy ghi lại hành động cụ thể đã góp phần tạo nên trải nghiệm tích cực này.','Bạn có thể lặp lại hành động nào trong tuần tới?'],
+          [/thời gian|lịch học|trì hoãn/i,'Thử chia nhiệm vụ thành một khoảng 15 phút và chọn thời điểm có ít yếu tố gây xao nhãng.','Bạn có thể dành khoảng thời gian nào để thử ngay ngày mai?']
+        ];
+        function journalReply(text, activity, history, original='') {
+          const clean=text.trim(); const quote=clean.length>160?clean.slice(0,160)+'…':clean;
+          const match=journalTopics.find(t=>t[0].test(clean));
+          if(match===journalTopics[0]) return match[1]+' '+match[2];
+          const prior=journalTopics.find(t=>t[0].test(original));
+          const last=history.filter(m=>m.role==='assistant').at(-1)?.text||'';
+          const topic=match||prior;
+          const questions=['Bạn có thể kể một ví dụ cụ thể đã xảy ra không?','Trong những lựa chọn hiện có, điều gì nằm trong khả năng kiểm soát của bạn?','Bạn sẽ thử bước nhỏ nào, vào lúc nào và nhận biết kết quả bằng cách nào?','Sau khi thử, bạn muốn điều chỉnh điều gì hoặc nhờ ai hỗ trợ?'];
+          const turn=history.filter(m=>m.role==='user').length;
+          const question=topic&&!last.includes(topic[2])&&turn<=1?topic[2]:questions[turn%questions.length];
+          const advice=topic?topic[1]:'Hãy thử tách sự việc, cảm xúc, điều bạn cần và một hành động có thể thực hiện.';
+          return (history.length?'Ở lượt này bạn chia sẻ: “':'Bạn vừa ghi lại: “')+quote+'”. '+(history.length?'Liên hệ với điều bạn đã ghi ở đầu nhật ký, ':'Trong hoạt động '+activity+', ')+advice+' '+question;
+        }
+        function journalEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+        function renderJournalChats(){
+          const timeline=document.getElementById('journal-timeline');
+          timeline.classList.remove('max-h-[520px]');
+          timeline.innerHTML=state.journal.entries.map((e,i)=>{
+            const messages=e.messages||[{role:'assistant',text:e.aiQuestion||'Bạn muốn khám phá thêm điều gì từ trải nghiệm này?'}];
+            return `<article class="p-4 rounded-2xl bg-cream-50 border border-cream-200 space-y-3"><div class="text-xs font-semibold text-coral-600">${journalEscape(e.moodLabel)} · ${journalEscape(e.date)}</div><p class="text-xs text-slate-500">${journalEscape(e.activity)}</p><div class="p-3 bg-white rounded-xl text-sm whitespace-pre-wrap">${journalEscape(e.text)}</div><div class="space-y-2 max-h-96 overflow-y-auto" id="chat-log-${i}" role="log" aria-live="polite">${messages.map(m=>`<div class="p-3 rounded-xl text-sm whitespace-pre-wrap ${m.role==='user'?'bg-coral-50 ml-5':'bg-jade-50 mr-5'}"><strong class="block text-xs mb-1">${m.role==='user'?'Bạn':'Trợ lý đồng hành (cục bộ)'}</strong>${journalEscape(m.text)}</div>`).join('')}</div><form onsubmit="sendJournalReply(event,${i})" class="space-y-2"><label for="chat-input-${i}" class="text-xs font-semibold">Tiếp tục trao đổi</label><textarea id="chat-input-${i}" required maxlength="4000" rows="3" class="w-full p-3 rounded-xl border border-cream-200 text-sm" placeholder="Trả lời câu hỏi hoặc chia sẻ thêm..."></textarea><button class="px-4 py-2 rounded-xl bg-jade-600 text-white text-sm font-semibold" type="submit">Gửi phản hồi</button></form></article>`;
+          }).join('')||'<p class="text-sm text-slate-500">Chưa có nhật ký. Hãy bắt đầu chia sẻ.</p>';
+        }
+        function sendJournalReply(event,i){
+          event.preventDefault(); const input=document.getElementById('chat-input-'+i); const value=input.value.trim(); if(!value)return;
+          const e=state.journal.entries[i]; if(!e)return;
+          e.messages ||= [{role:'assistant',text:e.aiQuestion||'Bạn muốn chia sẻ thêm điều gì?'}];
+          e.messages.push({role:'user',text:value});
+          e.messages.push({role:'assistant',text:journalReply(value,e.activity,e.messages,e.text)});
+          saveState(); renderJournalChats(); const log=document.getElementById('chat-log-'+i);log.scrollTop=log.scrollHeight;document.getElementById('chat-input-'+i).focus();
+        }
+
+        // 11. LOGIC HỒ SƠ ĐIỆN TỬ CÁ NHÂN (3.1e)
+        function syncProfileInputs() {
+            document.getElementById('prof-student-name').value = state.profile.studentName || '';
+            document.getElementById('prof-student-class').value = state.profile.studentClass || '';
+            document.getElementById('prof-student-motto').value = state.profile.studentMotto || '';
+            document.getElementById('prof-part1').value = state.profile.part1 || '';
+            document.getElementById('prof-part2').value = state.profile.part2 || '';
+            document.getElementById('prof-part3').value = state.profile.part3 || '';
+            document.getElementById('prof-part4').value = state.profile.part4 || '';
+            document.getElementById('prof-part5').value = state.profile.part5 || '';
+        }
+
+        function saveEditableProfile() {
+            state.profile.studentName = document.getElementById('prof-student-name').value;
+            state.profile.studentClass = document.getElementById('prof-student-class').value;
+            state.profile.studentMotto = document.getElementById('prof-student-motto').value;
+            state.profile.part1 = document.getElementById('prof-part1').value;
+            state.profile.part2 = document.getElementById('prof-part2').value;
+            state.profile.part3 = document.getElementById('prof-part3').value;
+            state.profile.part4 = document.getElementById('prof-part4').value;
+            state.profile.part5 = document.getElementById('prof-part5').value;
+            saveState();
+            showToast('Đã cập nhật Hồ sơ khám phá và định hướng cá nhân!');
+        }
+
+        // 12. DỮ LIỆU MẪU ĐỂ TRẢI NGHIỆM NHANH
+        function loadSampleData() {
+            showToast("Chế độ trải nghiệm yêu cầu tự hoàn thành từng chặng.","coral"); return;
+            state.seg1 = {
+                scenario: 'Tìm hiểu số liệu & giải pháp',
+                interests: ['Công nghệ & lập trình', 'Khám phá tự nhiên & thí nghiệm'],
+                interestsCustom: 'Làm mô hình nhà thông minh tiết kiệm điện',
+                abilities: ['Quan sát chi tiết', 'Tư duy logic & tính toán', 'Sử dụng công cụ số'],
+                abilitiesEvidence: 'Từng cùng nhóm làm sản phẩm đèn học tự điều chỉnh ánh sáng trong ngày hội STEM của trường.',
+                workMode: 'Linh hoạt cả hai tùy tính chất công việc',
+                thinkingStyle: 'Phân tích từng bước rõ ràng, có cơ sở',
+                values: ['Sự sáng tạo & tự do khám phá', 'Bảo vệ thiên nhiên & môi trường'],
+                valuesReason: 'Mình thích tạo ra những sản phẩm hữu ích giúp cuộc sống xanh và tiện lợi hơn.',
+                growthNeeds: ['Tự tin thuyết trình trước đám đông', 'Ứng dụng Tin học & AI vào học tập'],
+                growthCustom: '',
+                aiSummaryHtml: '',
+                reflectionNote: 'Mình nhận ra mình thích kết hợp kiến thức KHTN với Tin học để giải quyết các vấn đề quanh trường.',
+                completed: true
+            };
+
+            state.seg2.exploredList = [
+                {
+                    id: 'env-plastic',
+                    domain: 'Tự nhiên & Môi trường',
+                    title: 'Rác thải nhựa dùng một lần quanh cổng trường và khu dân cư',
+                    subjects: ['Khoa học tự nhiên (Hóa học & Sinh học)', 'Tin học & Công nghệ'],
+                    interest: 'Rất hứng thú',
+                    note: 'Muốn đề xuất góc đổi pin cũ và phân loại chai nhựa tại lớp 9A.'
+                }
+            ];
+
+            state.seg3.bookmarkedCareers = ['Kỹ sư Phát triển Phần mềm & Ứng dụng AI', 'Chuyên gia Môi trường & Phát triển Bền vững'];
+            state.seg3.completedSims = {
+                'software-dev': {
+                    title: 'Kỹ sư Phát triển Phần mềm & Ứng dụng AI',
+                    interest: 'Rất hứng thú, muốn tìm hiểu sâu hơn',
+                    challenge: 'Cần rèn thêm kỹ năng lắng nghe người dùng và giao tiếp nhóm.',
+                    aiFeedbackHtml: '<p class="font-bold text-jade-800">Tổng hợp trải nghiệm nghề "Kỹ sư Phát triển Phần mềm & Ứng dụng AI":</p><p>Bạn hào hứng với việc phân tích nguyên nhân lỗi và tối giản trải nghiệm người dùng. Bạn có thể tham khảo thêm: <strong>Chuyên viên Phân tích Dữ liệu, Kỹ sư Tự động hóa & Robotics</strong>.</p>'
+                }
+            };
+
+            state.seg4.focusSubjects = 'Toán học, Tin học, Khoa học tự nhiên, Tiếng Anh';
+            state.seg4.highschoolPlan = 'Tổ hợp có Vật lí – Hóa học – Tin học – Tiếng Anh (đối chiếu thông báo của trường THPT địa phương)';
+            state.seg4.goalThcs = 'Nắm vững kiến thức nền tảng lớp 9 và hoàn thành dự án phân loại rác thông minh.';
+            state.seg4.goalThpt = 'Tham gia CLB Khoa học Kỹ thuật và tìm hiểu sâu ngành Công nghệ xanh.';
+            state.seg4.microTasks = [
+                { text: 'Hệ thống lại công thức Toán & KHTN trọng tâm mỗi tuần.', done: true },
+                { text: 'Tìm hiểu tổ hợp môn lựa chọn chính thức của trường THPT khu vực mình.', done: false },
+                { text: 'Luyện tập thuyết trình 5 phút trước nhóm bạn để tự tin hơn.', done: false }
+            ];
+
+            state.journal.entries = [
+                {
+                    id: 1,
+                    date: 'Hôm nay • 15:10',
+                    moodLabel: 'Hào hứng & Khám phá',
+                    activity: 'Phân đoạn 3: Trải nghiệm nghề nghiệp',
+                    text: 'Hôm nay mình thử nhập vai một ngày làm Kỹ sư phần mềm. Hóa ra công việc không chỉ là ngồi gõ máy tính mà còn phải hỏi ý kiến người dùng xem ứng dụng có dễ dùng không. Mình thấy khá hợp với tính cách thích tìm nguyên nhân vấn đề của mình!',
+                    aiQuestion: 'Điều gì ở trải nghiệm nghề nghiệp này khiến bạn thấy thú vị nhất? Nếu thử kết nối trải nghiệm này với một môn học trên lớp, bạn nghĩ đến môn nào?'
+                }
+            ];
+
+            state.profile = {
+                studentName: 'Hoàng Minh Khang',
+                studentClass: 'Lớp 9B • Trường THCS',
+                studentMotto: 'Học để hiểu thế giới và tạo ra giá trị xanh',
+                part1: '• Sở thích: Công nghệ & lập trình, Khám phá tự nhiên, làm mô hình tiết kiệm điện.\n• Năng lực: Tư duy logic, quan sát chi tiết, sử dụng công cụ số (Minh chứng: Sản phẩm đèn học tự điều chỉnh ánh sáng STEM).\n• Giá trị coi trọng: Sáng tạo & Bảo vệ môi trường.',
+                part2: '• [Tự nhiên & Môi trường] Rác thải nhựa quanh cổng trường (Rất hứng thú) — Kết nối môn: KHTN, Tin học & Công nghệ.',
+                part3: '• Nghề quan tâm: Kỹ sư Phát triển Phần mềm & Ứng dụng AI; Chuyên gia Môi trường & Phát triển Bền vững.\n• Đã trải nghiệm 1 ngày làm Kỹ sư phần mềm: Rất hứng thú.',
+                part4: '• Môn học chú trọng: Toán, Tin học, KHTN, Tiếng Anh.\n• Phương án THPT cân nhắc: Tổ hợp KHTN & Tin học (đối chiếu kế hoạch tuyển sinh của trường THPT địa phương).',
+                part5: '• Mục tiêu cuối cấp THCS: Hoàn thành tốt chương trình lớp 9 & dự án STEM xanh.\n• Mục tiêu bậc THPT: Tham gia CLB Khoa học Kỹ thuật.'
+            };
+
+            // Sinh lại HTML tổng hợp AI cho Phân đoạn 1
+            renderSeg1();
+            generateSeg1AI();
+            renderAll();
+            showToast('Đã nạp dữ liệu mẫu của bạn Minh Khang (Lớp 9B)!');
+        }
+
+        // 13. KHỞI TẠO TOÀN BỘ GIAO DIỆN
+        function renderAll() {
+            renderSeg1();
+            renderSeg2();
+            renderSeg3();
+            renderSeg4();
+            renderJournal();
+            syncProfileInputs();
+            updateHomeDashboard();
+        }
+
+        
+function meaningful(v){return typeof v==='string' && v.trim().length>=12;}
+function seg1Ready(){const s=state.seg1;return !!(s.scenario&&(s.interests.length||meaningful(s.interestsCustom))&&s.abilities.length&&meaningful(s.abilitiesEvidence)&&s.workMode&&s.thinkingStyle&&s.values.length>=2&&s.values.length<=3&&meaningful(s.valuesReason)&&(s.growthNeeds.length||meaningful(s.growthCustom)));}
+function stageDone(n){return n===1?seg1Ready()&&state.seg1.completed&&meaningful(state.seg1.reflectionNote):n===2?state.seg2.exploredList.some(e=>e.answers&&[1,2,3,4].every(i=>meaningful(e.answers[i]))&&e.subjects.length&&meaningful(e.note)):n===3?Object.keys(state.seg3.completedSims).length>0:[state.seg4.focusSubjects,state.seg4.highschoolPlan,state.seg4.goalThcs,state.seg4.goalThpt].every(meaningful);}
+function stepReady(i){const s=state.seg2;return i===5?meaningful(s.curiosityNote):meaningful(s.answers?.[i])&&(i!==3||s.selectedSubjects.length>0);}
+const additions=[
+['env','Tự nhiên & Môi trường','Ngập sân trường sau mưa','Sau trận mưa, sân bê tông ngập 20 phút trong khi vườn cây thoát nước nhanh. Lớp có ngân sách nhỏ để cải thiện.','So sánh bề mặt thấm nước, độ dốc và rác ở miệng cống; không kết luận chỉ từ một trận mưa.',['Khoa học tự nhiên','Toán học','Địa lí'],'Đo thời gian thoát nước ở các vị trí an toàn, lập bảng so sánh và đề xuất tăng diện tích thấm nước.'],
+['tech','Khoa học & Công nghệ','Tin giả trong nhóm lớp','Một ảnh chụp thông báo nghỉ học lan truyền nhưng không có nguồn chính thức. Một số bạn định chia sẻ ngay.','Ảnh có thể bị cắt ghép; tốc độ lan truyền không chứng minh độ chính xác.',['Tin học','Ngữ văn','Giáo dục công dân'],'Kiểm tra nguồn, đối chiếu thông báo nhà trường và viết lời đính chính không công kích người chia sẻ.'],
+['econ','Kinh tế & Xã hội','Gian hàng gây quỹ lớp','Lớp có 300.000 đồng vốn, dự định bán đồ thủ công. Có bạn không đủ tiền góp vốn.','Cần phân biệt doanh thu, chi phí, lợi nhuận và sự công bằng trong phân công.',['Toán học','Công nghệ','Giáo dục công dân'],'Lập dự toán, tính điểm hòa vốn, phân công theo khả năng thay vì mức đóng góp.'],
+['cult','Văn hóa & Con người','Ký ức quê hương qua lời kể','Nhóm muốn làm video về một di tích nhưng hai người lớn kể những phiên bản khác nhau.','Ký ức cá nhân có thể khác nhau; cần tôn trọng người kể và kiểm tra tư liệu.',['Lịch sử','Ngữ văn','Tin học'],'Đối chiếu tư liệu, xin phép ghi hình và phân biệt sự kiện đã xác minh với lời kể.'],
+['env2','Tự nhiên & Môi trường','Tiết kiệm điện trong lớp','Lớp thường bật quạt và đèn khi không có người. Nhóm muốn giảm điện năng mà vẫn bảo đảm học tập.','Cần biết công suất, thời gian sử dụng và điều kiện ánh sáng.',['Khoa học tự nhiên','Toán học','Công nghệ'],'Tính điện năng từ công suất và thời gian; thử lịch tắt thiết bị khi không sử dụng.'],
+['tech2','Khoa học & Công nghệ','Bảo vệ dữ liệu cá nhân','Một ứng dụng học tập yêu cầu quyền truy cập danh bạ và vị trí dù chỉ dùng để luyện từ vựng.','Quyền truy cập không cần thiết có thể làm tăng rủi ro riêng tư.',['Tin học','Giáo dục công dân','Ngữ văn'],'Đọc quyền truy cập, đối chiếu mục đích sử dụng và hỏi người lớn đáng tin cậy trước khi cấp quyền.'],
+['econ2','Kinh tế & Xã hội','Lựa chọn phương tiện đến trường','Một nhóm học sinh cân nhắc đi xe buýt, đi bộ hoặc được đưa đón; mỗi cách có chi phí và thời gian khác nhau.','Cần xét khoảng cách, an toàn, chi phí và điều kiện gia đình.',['Toán học','Địa lí','Giáo dục công dân'],'Lập bảng tiêu chí và so sánh phương án phù hợp từng hoàn cảnh.'],
+['cult2','Văn hóa & Con người','Bạn mới trong lớp','Một bạn mới ít tham gia hoạt động vì chưa quen cách giao tiếp của nhóm. Các bạn khác cho rằng bạn không muốn hợp tác.','Cần phân biệt quan sát với suy diễn và tìm hiểu rào cản giao tiếp.',['Ngữ văn','Giáo dục công dân','Tin học'],'Đặt câu hỏi mở, phân công linh hoạt và xin phản hồi riêng tư.']];
+for(const [id,domain,title,summary,causesAndSigns,subjects,interdisciplinaryAI] of additions) SEG2_SCENARIOS.push({id,domain,title,summary,causesAndSigns,subjects,interdisciplinaryAI,icon:'fa-lightbulb',color:'jade',visualSvg:''});
+for(let i=SEG2_SCENARIOS.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[SEG2_SCENARIOS[i],SEG2_SCENARIOS[j]]=[SEG2_SCENARIOS[j],SEG2_SCENARIOS[i]];}
+function saveReview(){const rating=document.getElementById('review-rating').value, note=document.getElementById('review-note').value.trim();if(!rating||!meaningful(note))return showToast('Chọn mức đánh giá và viết góp ý cụ thể.','coral');(state.reviews ||= []).push({rating,note,date:new Date().toISOString()});saveState();document.getElementById('review-note').value='';document.getElementById('review-count').textContent=state.reviews.length;showToast('Đã lưu đánh giá trên thiết bị.');}
+
+// ==================== HỆ THỐNG TÀI KHOẢN & ĐỒNG BỘ FILE GITHUB ====================
+const DB_KEY = 'hdtn_ai_github_db_v1';
+const SESSION_KEY = 'hdtn_ai_current_user';
+let authMode = 'login';
+
+function getDB() {
+    try {
+        const raw = localStorage.getItem(DB_KEY);
+        if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return { users: {}, data: {} };
+}
+
+function saveDB(db) {
+    localStorage.setItem(DB_KEY, JSON.stringify(db));
+}
+
+// Mã hóa mật khẩu bằng SHA-256 an toàn trên trình duyệt
+async function hashPassword(password) {
+    const msgBuffer = new TextEncoder().encode(password);
+    const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Tự động đọc file database.json nếu chạy trên GitHub Pages
+async function syncFromGitHubFile() {
+    try {
+        const res = await fetch('./database.json?t=' + Date.now());
+        if (!res.ok) return;
+        const remoteDB = await res.json();
+        const localDB = getDB();
+        const merged = {
+            users: { ...(remoteDB.users || {}), ...(localDB.users || {}) },
+            data: { ...(remoteDB.data || {}), ...(localDB.data || {}) }
+        };
+        saveDB(merged);
+    } catch (e) {
+        console.log('Chưa có file database.json trên GitHub hoặc đang mở offline.');
+    }
+}
+
+function switchAuthMode(mode) {
+    authMode = mode;
+    const isReg = mode === 'register';
+    document.getElementById('auth-title').textContent = isReg ? 'Đăng ký tài khoản mới' : 'Đăng nhập HĐTN AI';
+    document.getElementById('auth-fullname-wrap').classList.toggle('hidden', !isReg);
+    document.getElementById('auth-submit-btn').textContent = isReg ? 'Tạo tài khoản & Bắt đầu' : 'Đăng nhập ngay';
+    document.getElementById('tab-btn-login').className = `py-2 rounded-xl text-xs font-bold transition ${!isReg ? 'bg-white text-jade-700 shadow-2xs' : 'text-slate-500 hover:text-slate-700'}`;
+    document.getElementById('tab-btn-register').className = `py-2 rounded-xl text-xs font-bold transition ${isReg ? 'bg-white text-jade-700 shadow-2xs' : 'text-slate-500 hover:text-slate-700'}`;
+    document.getElementById('auth-error').classList.add('hidden');
+}
+
+async function handleAuthSubmit(e) {
+    e.preventDefault();
+    const username = document.getElementById('auth-username').value.trim().toLowerCase();
+    const password = document.getElementById('auth-password').value;
+    const fullName = document.getElementById('auth-fullname').value.trim();
+    const errEl = document.getElementById('auth-error');
+    const db = getDB();
+
+    const hashed = await hashPassword(password);
+
+    if (authMode === 'register') {
+        if (db.users[username]) {
+            errEl.textContent = 'Tên đăng nhập này đã tồn tại. Vui lòng chọn tên khác!';
+            errEl.classList.remove('hidden');
+            return;
+        }
+        db.users[username] = {
+            username,
+            fullName: fullName || username,
+            passwordHash: hashed,
+            createdAt: new Date().toISOString()
+        };
+        const freshState = JSON.parse(JSON.stringify(defaultState));
+        freshState.profile.studentName = fullName || username;
+        db.data[username] = freshState;
+        saveDB(db);
+        showToast('Đăng ký thành công! Bạn có thể bấm "Xuất file GitHub" để lưu trữ.');
+    } else {
+        const user = db.users[username];
+        if (!user || user.passwordHash !== hashed) {
+            errEl.textContent = 'Sai tên đăng nhập hoặc mật khẩu!';
+            errEl.classList.remove('hidden');
+            return;
+        }
+        showToast(`Chào mừng ${user.fullName} quay trở lại!`);
+    }
+
+    localStorage.setItem(SESSION_KEY, username);
+    loadUserState(username);
+    updateAuthUI(username);
+    document.getElementById('auth-modal').classList.add('hidden');
+}
+
+function loadUserState(username) {
+    const db = getDB();
+    const userState = db.data[username];
+    if (userState) {
+        state = {
+            ...JSON.parse(JSON.stringify(defaultState)),
+            ...userState,
+            seg1: { ...defaultState.seg1, ...(userState.seg1 || {}) },
+            seg2: { ...defaultState.seg2, ...(userState.seg2 || {}) },
+            seg3: { ...defaultState.seg3, ...(userState.seg3 || {}) },
+            seg4: { ...defaultState.seg4, ...(userState.seg4 || {}) },
+            journal: { ...defaultState.journal, ...(userState.journal || {}) },
+            profile: { ...defaultState.profile, ...(userState.profile || {}) }
+        };
+    } else {
+        state = JSON.parse(JSON.stringify(defaultState));
+    }
+    renderAll();
+    switchTab(state.activeTab || 'home');
+}
+
+// Ghi đè hàm saveState để tự động lưu vào database theo từng tài khoản
+const originalSaveState = saveState;
+saveState = function() {
+    originalSaveState();
+    const currentUser = localStorage.getItem(SESSION_KEY);
+    if (currentUser) {
+        const db = getDB();
+        db.data[currentUser] = state;
+        saveDB(db);
+    }
+};
+
+function updateAuthUI(username) {
+    const db = getDB();
+    const user = db.users[username];
+    const badge = document.getElementById('current-user-badge');
+    const nameEl = document.getElementById('current-user-name');
+    const logoutBtn = document.getElementById('btn-logout');
+
+    if (user) {
+        badge.classList.remove('hidden');
+        badge.classList.add('inline-flex');
+        nameEl.textContent = user.fullName;
+        logoutBtn.classList.remove('hidden');
+        logoutBtn.classList.add('flex');
+    } else {
+        badge.classList.add('hidden');
+        logoutBtn.classList.add('hidden');
+    }
+}
+
+function logoutUser() {
+    localStorage.removeItem(SESSION_KEY);
+    document.getElementById('auth-modal').classList.remove('hidden');
+    document.getElementById('auth-password').value = '';
+    updateAuthUI(null);
+    showToast('Đã đăng xuất tài khoản.');
+}
+
+// Xuất toàn bộ tài khoản & dữ liệu thành file database.json để upload lên GitHub
+function exportGitHubJSON() {
+    const db = getDB();
+    const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'database.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Đã tải file database.json! Hãy upload file này lên GitHub repo của bạn.');
+}
+
+// Nạp thủ công file database.json từ máy tính
+function importGitHubJSON(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const imported = JSON.parse(e.target.result);
+            if (!imported.users || !imported.data) throw new Error('Sai cấu trúc');
+            const localDB = getDB();
+            saveDB({
+                users: { ...localDB.users, ...imported.users },
+                data: { ...localDB.data, ...imported.data }
+            });
+            showToast('Đã nạp dữ liệu tài khoản từ file database.json thành công!');
+        } catch (err) {
+            showToast('File không hợp lệ! Vui lòng chọn đúng file database.json.', 'coral');
+        }
+    };
+    reader.readAsText(file);
+}
+
+window.addEventListener('DOMContentLoaded', async () => {
+    await syncFromGitHubFile();
+    const currentUser = localStorage.getItem(SESSION_KEY);
+    if (currentUser && getDB().users[currentUser]) {
+        document.getElementById('auth-modal').classList.add('hidden');
+        updateAuthUI(currentUser);
+        loadUserState(currentUser);
+    } else {
+        document.getElementById('auth-modal').classList.remove('hidden');
+        renderAll();
+    }
+    document.getElementById('review-count').textContent = (state.reviews || []).length;
+});
+    </script>
+</body>
+</html>
