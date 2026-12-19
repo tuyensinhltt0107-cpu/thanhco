@@ -1,4 +1,85 @@
 {
   "users": {},
-  "data": {}
+  "data": {
+    "mau_hoc_sinh": {
+      "activeTab": "home",
+      "seg1": {
+        "scenario": "",
+        "interests": [],
+        "interestsCustom": "",
+        "abilities": [],
+        "abilitiesEvidence": "",
+        "workMode": "",
+        "thinkingStyle": "",
+        "values": [],
+        "valuesReason": "",
+        "growthNeeds": [],
+        "growthCustom": "",
+        "aiSummaryHtml": "",
+        "reflectionNote": "",
+        "completed": false
+      },
+      "seg2": {
+        "selectedDomain": "Tất cả",
+        "activeScenarioId": null,
+        "currentStep": 1,
+        "selectedSubjects": [],
+        "interestRating": "Rất hứng thú",
+        "curiosityNote": "",
+        "exploredList": [],
+        "answers": {}
+      },
+      "seg3": {
+        "selectedCategory": "Tất cả",
+        "activeCareerId": null,
+        "bookmarkedCareers": [],
+        "completedSims": {},
+        "choices": {}
+      },
+      "seg4": {
+        "selectedSubject": "Toán học",
+        "focusSubjects": "",
+        "highschoolPlan": "",
+        "goalThcs": "",
+        "goalThpt": "",
+        "microTasks": []
+      },
+      "journal": {
+        "selectedMood": "inspired",
+        "entries": [],
+        "challengeIndex": 0
+      },
+      "profile": {
+        "studentName": "",
+        "studentClass": "",
+        "studentMotto": "",
+        "part1": "",
+        "part2": "",
+        "part3": "",
+        "part4": "",
+        "part5": ""
+      },
+      "reviews": [
+        {
+          "rating": "",
+          "note": "",
+          "date": ""
+        }
+      ]
+    }
+  },
+  "stats": {
+    "totalVisits": 0,
+    "totalReviews": 0,
+    "lastUpdated": ""
+  },
+  "reviews": [
+    {
+      "username": "",
+      "fullName": "",
+      "rating": "",
+      "note": "",
+      "date": ""
+    }
+  ]
 }
